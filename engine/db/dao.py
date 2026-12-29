@@ -82,6 +82,13 @@ def close_session(session_id: int) -> str:
     return now
 
 
+def session_closed(session_id: int) -> bool:
+    """Whether a session has already ended."""
+    with get_connection() as conn:
+        row = conn.execute("SELECT ended_at FROM session WHERE id = ?", (session_id,)).fetchone()
+    return row is not None and row["ended_at"] is not None
+
+
 def log_shown(
     session_id: int,
     concept_id: str,
@@ -119,16 +126,16 @@ def log_answered(
     is_correct: bool | None,
     grade: int,
     elapsed_ms: int,
-) -> None:
-    """Update interaction row when student answers."""
+) -> bool:
+    """Save the first answer to a question. Returns False if it already had one."""
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as conn:
-        conn.execute(
+        cursor = conn.execute(
             """
             UPDATE interaction
             SET user_answer = ?, is_correct = ?, grade = ?,
                 elapsed_ms = ?, answered_at = ?
-            WHERE id = ?
+            WHERE id = ? AND answered_at IS NULL
             """,
             (
                 user_answer,
@@ -139,6 +146,7 @@ def log_answered(
                 item_id,
             ),
         )
+        return cursor.rowcount == 1
 
 
 def get_interaction_concept(item_id: int) -> str | None:

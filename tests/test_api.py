@@ -207,12 +207,12 @@ def _get_item(api_client):
     return sid, nxt["item_id"]
 
 
-def test_answer_grade_based(api_client):
+def test_a_grade_sent_with_an_answer_is_ignored(api_client):
     _, item_id = _get_item(api_client)
     resp = api_client.post("/answer", json={"item_id": item_id, "grade": 3})
     assert resp.status_code == 200
     data = resp.json()
-    assert data["is_correct"] is None
+    assert data["is_correct"] is False
     assert "next_review_at" in data
 
 

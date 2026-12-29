@@ -66,9 +66,6 @@ export interface SampleExamIn {
 
 export interface MockExamProblem {
   item_id: number
-  concept_id: string
-  concept_name: string
-  category: string
   statement: string
   choices: string[]
 }
@@ -85,6 +82,7 @@ export interface MockExamResult {
     user_answer: string
     is_correct: boolean
     concept_id: string | null
+    concept_name: string
   }[]
 }
 

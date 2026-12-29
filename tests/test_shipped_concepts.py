@@ -73,7 +73,6 @@ def test_mock_exam_starts_with_the_shipped_concepts(tmp_path, monkeypatch):
     assert response.status_code == 200
     problems = response.json()["problems"]
     assert len(problems) == 30
-    assert {"duration", "derivatives"} <= {p["category"] for p in problems}
 
 
 def test_ordinal_and_compounding_labels():

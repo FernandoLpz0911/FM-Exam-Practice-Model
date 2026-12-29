@@ -6,7 +6,7 @@ import type { MockExamProblem, MockExamResult } from '../types'
 import MockExam from './MockExam'
 
 const problem = (id: number): MockExamProblem => ({
-  item_id: id, concept_id: `c${id}`, concept_name: `Topic ${id}`, category: 'general',
+  item_id: id,
   statement: `Question text ${id}`, choices: ['1', '2', '3', '4'],
 })
 
