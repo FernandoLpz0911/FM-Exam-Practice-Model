@@ -11,14 +11,14 @@ happens there. This repository is the single-exam version.
 
 ## What it does
 
-- **24 topics:** interest, annuities, loans, bonds, duration and immunization, and derivatives.
-- **New numbers every time.** Each question comes from a seeded generator, so any question can be
+- 24 topics: interest, annuities, loans, bonds, duration and immunization, and derivatives.
+- New numbers every time. Each question comes from a seeded generator, so any question can be
   rebuilt from its seed. The worked solution reads the same saved numbers as the question.
-- **Review scheduling with FSRS.** Topics you are likely to forget come back first, and new topics
+- Review scheduling with FSRS. Topics you are likely to forget come back first, and new topics
   open once their prerequisites have been seen.
-- **Question difficulty** goes up as you review a topic more often.
-- **Mock exam** with 30 questions weighted by topic, and a dashboard with a readiness score.
-- **Knowledge tracing (optional).** A small PyTorch LSTM can be trained on your answer history.
+- Question difficulty goes up as you review a topic more often.
+- Mock exam with 30 questions weighted by topic, and a dashboard with a readiness score.
+- Knowledge tracing (optional). A small PyTorch LSTM can be trained on your answer history.
   It is used only after enough answers are logged and it passes a validation check.
 
 ## Run it
@@ -49,12 +49,10 @@ One test file, `tests/test_shipped_concepts.py`, asks every question type in the
 
 ## Layout
 
-| Folder | What is in it |
-|---|---|
-| `engine/generation/` | Question generators, one file per topic group |
-| `engine/feedback/` | Worked solutions and notes on common mistakes |
-| `engine/scheduler/` | FSRS scheduling and the choice of the next topic |
-| `engine/tracing/` | Knowledge tracing model and training |
-| `engine/analytics/` | Readiness score and charts |
-| `data/` | Topics, prerequisites and theory notes |
-| `frontend/` | React and TypeScript app |
+- `engine/generation/`: Question generators, one file per topic group
+- `engine/feedback/`: Worked solutions and notes on common mistakes
+- `engine/scheduler/`: FSRS scheduling and the choice of the next topic
+- `engine/tracing/`: Knowledge tracing model and training
+- `engine/analytics/`: Readiness score and charts
+- `data/`: Topics, prerequisites and theory notes
+- `frontend/`: React and TypeScript app
