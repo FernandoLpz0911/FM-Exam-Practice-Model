@@ -7,6 +7,7 @@ Tier 3: several formulas combined, or a derived result.
 The review counts that unlock each tier are in engine.config. A question type missing from
 this table counts as tier 2.
 """
+
 from __future__ import annotations
 
 ASK_DIFFICULTY: dict[tuple[str, str], int] = {
@@ -99,7 +100,8 @@ def filter_asks(kind: str, ask_list: list[str], max_tier: int) -> list[str]:
     registered should still be practiceable by a tier-1-capped learner.
     """
     eligible_asks = [
-        candidate_ask for candidate_ask in ask_list
+        candidate_ask
+        for candidate_ask in ask_list
         if ASK_DIFFICULTY.get((kind, candidate_ask), 2) <= max_tier
     ]
     return eligible_asks if eligible_asks else ask_list

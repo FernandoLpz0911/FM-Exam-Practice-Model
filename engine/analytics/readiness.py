@@ -7,6 +7,7 @@ Formula:
 
 When DKT is inactive, falls back to FSRS retrievability per concept.
 """
+
 from __future__ import annotations
 
 import json
@@ -17,11 +18,11 @@ from engine.db.dao import Concept
 
 # SOA Exam FM approximate topic weights (sum ≈ 1.0)
 BAND_WEIGHT: dict[str, float] = {
-    "interest":    0.25,
-    "annuity":     0.15,
-    "loan":        0.10,
-    "bond":        0.10,
-    "duration":    0.15,
+    "interest": 0.25,
+    "annuity": 0.15,
+    "loan": 0.10,
+    "bond": 0.10,
+    "duration": 0.15,
     "derivatives": 0.25,
 }
 
@@ -88,10 +89,13 @@ def compute_readiness(
             else:
                 p_correct_value = _fsrs_p_correct(concept.id)
             category_score += concept.exam_weight_tier * p_correct_value
-            concept_detail.append({
-                "id": concept.id, "name": concept.name,
-                "p_correct": round(p_correct_value, 4),
-            })
+            concept_detail.append(
+                {
+                    "id": concept.id,
+                    "name": concept.name,
+                    "p_correct": round(p_correct_value, 4),
+                }
+            )
 
         # Normalize by total tier weight so each category's score is itself a
         # weighted average in [0,1], independent of how many concepts it has.
@@ -121,9 +125,7 @@ def get_snapshots(limit: int = 200) -> list[dict]:
     """Return recent readiness snapshots (oldest first)."""
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT id, taken_at, score FROM readiness_snapshot "
-            "ORDER BY id DESC LIMIT ?",
+            "SELECT id, taken_at, score FROM readiness_snapshot ORDER BY id DESC LIMIT ?",
             (limit,),
         ).fetchall()
-    return [{"id": r["id"], "taken_at": r["taken_at"], "score": r["score"]}
-            for r in reversed(rows)]
+    return [{"id": r["id"], "taken_at": r["taken_at"], "score": r["score"]} for r in reversed(rows)]

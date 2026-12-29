@@ -3,6 +3,7 @@
 The index is written once on first seed and must not change while a trained
 checkpoint exists, because the model's input/output dimensions are fixed to M.
 """
+
 import json
 from pathlib import Path
 
@@ -33,7 +34,5 @@ def build_and_save(concept_ids: list[str]) -> dict[str, int]:
 def load() -> dict[str, int]:
     """Return the saved concept_id -> integer index from disk."""
     if not INDEX_PATH.exists():
-        raise FileNotFoundError(
-            "concept_index.json not found. Run `make seed` to generate it."
-        )
+        raise FileNotFoundError("concept_index.json not found. Run `make seed` to generate it.")
     return json.loads(INDEX_PATH.read_text())

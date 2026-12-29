@@ -1,4 +1,5 @@
 """SQLite connection factory and schema initialisation."""
+
 import os
 import sqlite3
 from pathlib import Path

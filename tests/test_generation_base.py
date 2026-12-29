@@ -1,4 +1,5 @@
 """Tests for engine/generation/base.py: generator framework."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -30,8 +31,9 @@ class TestRegisterAndGenerate:
     def test_register_decorator(self):
         @register("_test_kind_tmp")
         def _gen(ask, ranges, seed):
-            return Problem(kind="_test_kind_tmp", ask=ask, statement="test",
-                           correct_answer=1.0, choices=None)
+            return Problem(
+                kind="_test_kind_tmp", ask=ask, statement="test", correct_answer=1.0, choices=None
+            )
 
         assert "_test_kind_tmp" in list_kinds()
         prob = generate("_test_kind_tmp", "x", {}, seed=0)
@@ -121,9 +123,7 @@ class TestMakeMcChoices:
 
 class TestProblemDataclass:
     def test_defaults(self):
-        p = Problem(
-            kind="k", ask="a", statement="s", correct_answer=1.0, choices=None
-        )
+        p = Problem(kind="k", ask="a", statement="s", correct_answer=1.0, choices=None)
         assert p.tolerance == pytest.approx(1e-4)
         assert p.params == {}
         assert p.seed == 0

@@ -4,6 +4,7 @@ When a student answers wrong, the (concept_id, kind, ask) is enqueued here.
 policy.next_concept() drains this queue before normal FSRS scheduling, so the
 same problem type reappears within the next 1-3 items.
 """
+
 from __future__ import annotations
 
 from collections import deque

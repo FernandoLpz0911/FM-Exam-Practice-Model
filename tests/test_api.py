@@ -1,4 +1,5 @@
 """Full API coverage tests for engine/main.py."""
+
 from __future__ import annotations
 
 from unittest.mock import patch
@@ -11,40 +12,49 @@ import pytest
 class TestGradeAnswer:
     def test_exact_string_match(self):
         from engine.main import _grade_answer
+
         assert _grade_answer("A", "A") is True
 
     def test_string_mismatch(self):
         from engine.main import _grade_answer
+
         assert _grade_answer("A", "B") is False
 
     def test_float_within_tolerance(self):
         from engine.main import _grade_answer
+
         assert _grade_answer("1000.0005", "1000.0000") is True
 
     def test_float_outside_tolerance(self):
         from engine.main import _grade_answer
+
         assert _grade_answer("1002.0", "1000.0") is False
 
     def test_non_numeric_returns_false(self):
         from engine.main import _grade_answer
+
         assert _grade_answer("abc", "1000.0") is False
 
     def test_whitespace_stripped(self):
         from engine.main import _grade_answer
+
         assert _grade_answer("  A  ", "A") is True
 
     def test_zero_exact(self):
         from engine.main import _grade_answer
+
         assert _grade_answer("0.0", "0.0") is True
 
 
 class TestDbReachable:
     def test_returns_true_with_valid_db(self, isolated_db):
         from engine.main import _db_reachable
+
         assert _db_reachable() is True
 
     def test_returns_false_when_connection_fails(self, isolated_db):
         from engine.main import _db_reachable
+
         with patch("engine.main.get_connection", side_effect=Exception("fail")):
             assert _db_reachable() is False
 
@@ -72,8 +82,7 @@ def test_get_concepts(api_client):
     ids = {n["id"] for n in data["nodes"]}
     assert "tvm" in ids
     # annuity -> prereq tvm should produce an edge
-    assert any(e["concept_id"] == "annuity" and e["prereq_id"] == "tvm"
-               for e in data["edges"])
+    assert any(e["concept_id"] == "annuity" and e["prereq_id"] == "tvm" for e in data["edges"])
 
 
 def test_get_concept_found(api_client):
@@ -124,6 +133,7 @@ def test_next_theory_card_has_no_choices(api_client, seeded_db):
     """A concept with no generator returns no choices."""
     import sqlite3
     from datetime import datetime, timedelta, timezone
+
     # Force theory_only to be overdue so scheduler picks it first
     # and tvm / annuity to be future-due
     now = datetime.now(timezone.utc)
@@ -155,6 +165,7 @@ def test_next_returns_no_concepts_message_when_all_future(api_client, seeded_db)
     """When all concepts are future-due and no frontier, returns message."""
     import sqlite3
     from datetime import datetime, timedelta, timezone
+
     now = datetime.now(timezone.utc)
     future = (now + timedelta(days=30)).isoformat()
     past = (now - timedelta(days=1)).isoformat()
@@ -221,6 +232,7 @@ def test_answer_wrong_item_id_returns_404(api_client):
 def test_answer_numeric_correct(api_client):
     """Submit the stored correct answer -> is_correct=True."""
     from engine.db.dao import get_interaction_correct_answer
+
     _, item_id = _get_item(api_client)
     correct = get_interaction_correct_answer(item_id)
     resp = api_client.post("/answer", json={"item_id": item_id, "user_answer": correct})
@@ -241,10 +253,12 @@ def test_answer_numeric_wrong(api_client):
 def test_answer_theory_card_gives_no_is_correct(api_client, seeded_db):
     """Theory card (correct_answer='N/A') -> grade=3 path -> is_correct=None."""
     from engine.db import dao
+
     sid, _ = dao.create_session()
     # log_shown with no correct answer
-    item_id = dao.log_shown(session_id=sid, concept_id="theory_only",
-                             problem_kind="placeholder", correct_answer="N/A")
+    item_id = dao.log_shown(
+        session_id=sid, concept_id="theory_only", problem_kind="placeholder", correct_answer="N/A"
+    )
     resp = api_client.post("/answer", json={"item_id": item_id, "user_answer": ""})
     assert resp.status_code == 200
     assert resp.json()["is_correct"] is None
@@ -253,6 +267,7 @@ def test_answer_theory_card_gives_no_is_correct(api_client, seeded_db):
 def test_answer_enqueues_retry_on_wrong(api_client):
     """Wrong answer on a generator concept enqueues a retry."""
     from engine.scheduler import retry
+
     _, item_id = _get_item(api_client)
     api_client.post("/answer", json={"item_id": item_id, "user_answer": "0.00001"})
     assert retry.pending() >= 0  # may or may not enqueue depending on is_correct path
@@ -292,18 +307,18 @@ def test_solution_not_found(api_client):
 def test_hint_theory_card_returns_404(api_client, seeded_db):
     """Item with no ':' in problem_kind -> 404 for hint."""
     from engine.db import dao
+
     sid, _ = dao.create_session()
-    item_id = dao.log_shown(session_id=sid, concept_id="theory_only",
-                             problem_kind="placeholder")
+    item_id = dao.log_shown(session_id=sid, concept_id="theory_only", problem_kind="placeholder")
     resp = api_client.get(f"/hint/{item_id}")
     assert resp.status_code == 404
 
 
 def test_solution_theory_card_returns_404(api_client, seeded_db):
     from engine.db import dao
+
     sid, _ = dao.create_session()
-    item_id = dao.log_shown(session_id=sid, concept_id="theory_only",
-                             problem_kind="placeholder")
+    item_id = dao.log_shown(session_id=sid, concept_id="theory_only", problem_kind="placeholder")
     resp = api_client.get(f"/solution/{item_id}")
     assert resp.status_code == 404
 
@@ -448,12 +463,18 @@ def test_get_analytics_timing_empty(api_client):
 
 def test_get_analytics_timing_with_data(api_client):
     from engine.db import dao
+
     sid, _ = dao.create_session()
-    item_id = dao.log_shown(session_id=sid, concept_id="tvm",
-                             problem_kind="interest_tvm:future_value",
-                             params_json="{}", correct_answer="1000.0")
-    dao.log_answered(item_id=item_id, user_answer="1000.0", is_correct=True,
-                     grade=4, elapsed_ms=30000)
+    item_id = dao.log_shown(
+        session_id=sid,
+        concept_id="tvm",
+        problem_kind="interest_tvm:future_value",
+        params_json="{}",
+        correct_answer="1000.0",
+    )
+    dao.log_answered(
+        item_id=item_id, user_answer="1000.0", is_correct=True, grade=4, elapsed_ms=30000
+    )
     resp = api_client.get("/analytics/timing")
     assert resp.status_code == 200
     rows = resp.json()
@@ -477,11 +498,14 @@ def test_mock_exam_grade(api_client):
     start = api_client.post("/mock-exam/start?n=3").json()
     session_id = start["session_id"]
     answers = [{"item_id": p["item_id"], "user_answer": "0"} for p in start["problems"]]
-    resp = api_client.post("/mock-exam/grade", json={
-        "session_id": session_id,
-        "answers": answers,
-        "elapsed_s": 120,
-    })
+    resp = api_client.post(
+        "/mock-exam/grade",
+        json={
+            "session_id": session_id,
+            "answers": answers,
+            "elapsed_s": 120,
+        },
+    )
     assert resp.status_code == 200
     data = resp.json()
     assert "score" in data
@@ -493,6 +517,7 @@ def test_mock_exam_grade(api_client):
 def test_mock_exam_grade_all_correct(api_client):
     """Submit the stored correct answer for each problem -> score=1.0."""
     from engine.db.dao import get_interaction_correct_answer
+
     # n=10: rounding produces ~2 interest + 2 annuity = 4 problems with our seeded_db
     start = api_client.post("/mock-exam/start?n=10").json()
     session_id = start["session_id"]
@@ -503,11 +528,14 @@ def test_mock_exam_grade_all_correct(api_client):
     for p in problems:
         correct = get_interaction_correct_answer(p["item_id"]) or "0"
         answers.append({"item_id": p["item_id"], "user_answer": correct})
-    resp = api_client.post("/mock-exam/grade", json={
-        "session_id": session_id,
-        "answers": answers,
-        "elapsed_s": 60,
-    })
+    resp = api_client.post(
+        "/mock-exam/grade",
+        json={
+            "session_id": session_id,
+            "answers": answers,
+            "elapsed_s": 60,
+        },
+    )
     assert resp.status_code == 200
     data = resp.json()
     assert data["score"] == pytest.approx(1.0)
@@ -521,8 +549,10 @@ _DKT_PREDS = {"tvm": 0.8, "annuity": 0.6}
 def test_next_dkt_active_with_predictions(api_client):
     """DKT active + non-empty predictions -> weakness dict applied."""
     sid = api_client.post("/session").json()["session_id"]
-    with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
-         patch("engine.tracing.infer.predict", return_value=_DKT_PREDS):
+    with (
+        patch("engine.tracing.infer.dkt_is_active", return_value=True),
+        patch("engine.tracing.infer.predict", return_value=_DKT_PREDS),
+    ):
         resp = api_client.get(f"/next?session_id={sid}")
     assert resp.status_code == 200
     assert resp.json()["concept_id"] is not None
@@ -531,16 +561,20 @@ def test_next_dkt_active_with_predictions(api_client):
 def test_next_dkt_active_empty_predictions(api_client):
     """DKT active + empty predictions -> weakness stays None."""
     sid = api_client.post("/session").json()["session_id"]
-    with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
-         patch("engine.tracing.infer.predict", return_value={}):
+    with (
+        patch("engine.tracing.infer.dkt_is_active", return_value=True),
+        patch("engine.tracing.infer.predict", return_value={}),
+    ):
         resp = api_client.get(f"/next?session_id={sid}")
     assert resp.status_code == 200
 
 
 def test_readiness_dkt_active(api_client):
     """DKT active -> p_correct passed to compute_readiness."""
-    with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
-         patch("engine.tracing.infer.predict", return_value=_DKT_PREDS):
+    with (
+        patch("engine.tracing.infer.dkt_is_active", return_value=True),
+        patch("engine.tracing.infer.predict", return_value=_DKT_PREDS),
+    ):
         resp = api_client.get("/readiness")
     assert resp.status_code == 200
     assert resp.json()["dkt_active"] is True
@@ -548,8 +582,10 @@ def test_readiness_dkt_active(api_client):
 
 def test_readiness_chart_category_dkt_active(api_client):
     """DKT active -> predict called in chart/category endpoint."""
-    with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
-         patch("engine.tracing.infer.predict", return_value=_DKT_PREDS):
+    with (
+        patch("engine.tracing.infer.dkt_is_active", return_value=True),
+        patch("engine.tracing.infer.predict", return_value=_DKT_PREDS),
+    ):
         resp = api_client.get("/readiness/chart/category")
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "image/png"
@@ -557,8 +593,10 @@ def test_readiness_chart_category_dkt_active(api_client):
 
 def test_sample_exam_dkt_active_with_predictions(api_client):
     """DKT active + non-empty predictions -> predicted score set."""
-    with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
-         patch("engine.tracing.infer.predict", return_value=_DKT_PREDS):
+    with (
+        patch("engine.tracing.infer.dkt_is_active", return_value=True),
+        patch("engine.tracing.infer.predict", return_value=_DKT_PREDS),
+    ):
         resp = api_client.post("/sample-exam", json={"score": 0.72, "n_questions": 30})
     assert resp.status_code == 200
     data = resp.json()
@@ -567,8 +605,10 @@ def test_sample_exam_dkt_active_with_predictions(api_client):
 
 def test_sample_exam_dkt_active_empty_predictions(api_client):
     """DKT active + empty predictions -> predicted stays None."""
-    with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
-         patch("engine.tracing.infer.predict", return_value={}):
+    with (
+        patch("engine.tracing.infer.dkt_is_active", return_value=True),
+        patch("engine.tracing.infer.predict", return_value={}),
+    ):
         resp = api_client.post("/sample-exam", json={"score": 0.65})
     assert resp.status_code == 200
     assert resp.json()["predicted"] is None
@@ -588,16 +628,22 @@ def test_mock_exam_start_unknown_category_skipped(api_client, seeded_db):
         "(id, name, category, exam_weight_tier, summary, generator_json, theory_md) "
         "VALUES (?, ?, ?, ?, ?, ?, ?)",
         (
-            "other_concept", "Other Concept", "other", 1, "Weird category",
-            _json.dumps({
-                "kind": "interest_tvm",
-                "params": {
-                    "ask": ["future_value"],
-                    "i_range": [0.05, 0.06],
-                    "n_range": [5, 6],
-                    "pv_range": [1000, 1001],
-                },
-            }),
+            "other_concept",
+            "Other Concept",
+            "other",
+            1,
+            "Weird category",
+            _json.dumps(
+                {
+                    "kind": "interest_tvm",
+                    "params": {
+                        "ask": ["future_value"],
+                        "i_range": [0.05, 0.06],
+                        "n_range": [5, 6],
+                        "pv_range": [1000, 1001],
+                    },
+                }
+            ),
             None,
         ),
     )

@@ -1,4 +1,5 @@
 """Generators for loan amortization, interest/principal breakdown, sinking fund."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -13,7 +14,7 @@ def _a_n(i: float, n: int) -> float:
     ZeroDivisionError here.
     """
     discount_factor = 1 / (1 + i)
-    return (1 - discount_factor ** n) / i
+    return (1 - discount_factor**n) / i
 
 
 def _s_n(i: float, n: int) -> float:
@@ -38,7 +39,7 @@ def gen_loan_amort(ask: str, ranges: dict, seed: int) -> Problem:
         answer = payment
         question_text = (
             f"A loan of ${loan_amount:,.2f} is repaid with level annual payments at the "
-            f"end of each year for {n_years} years at {annual_rate*100:.2f}% effective. "
+            f"end of each year for {n_years} years at {annual_rate * 100:.2f}% effective. "
             f"Find the annual payment amount."
         )
         wrong_answers = [
@@ -54,45 +55,61 @@ def gen_loan_amort(ask: str, ranges: dict, seed: int) -> Problem:
         remaining_years = n_years - payment_t
         answer = round(payment * _a_n(annual_rate, remaining_years), 2)
         question_text = (
-            f"A loan of ${loan_amount:,.2f} at {annual_rate*100:.2f}% is repaid over "
+            f"A loan of ${loan_amount:,.2f} at {annual_rate * 100:.2f}% is repaid over "
             f"{n_years} years with level annual payments of ${payment:,.2f}. "
             f"Find the outstanding balance immediately after the {ordinal(payment_t)} payment "
             f"(prospective method: PV of remaining payments)."
         )
         wrong_answers = [
-            round(loan_amount * (1 + annual_rate) ** payment_t
-                  - payment * _s_n(annual_rate, payment_t), 2),
+            round(
+                loan_amount * (1 + annual_rate) ** payment_t
+                - payment * _s_n(annual_rate, payment_t),
+                2,
+            ),
             round(payment * _a_n(annual_rate, remaining_years + 1), 2),
             round(payment * _a_n(annual_rate, remaining_years - 1), 2),
         ]
 
     elif ask == "outstanding_retrospective":
         payment_t = int(rng.integers(1, n_years))
-        answer = round(loan_amount * (1 + annual_rate) ** payment_t
-                        - payment * _s_n(annual_rate, payment_t), 2)
+        answer = round(
+            loan_amount * (1 + annual_rate) ** payment_t - payment * _s_n(annual_rate, payment_t), 2
+        )
         question_text = (
-            f"A loan of ${loan_amount:,.2f} at {annual_rate*100:.2f}% is repaid over "
+            f"A loan of ${loan_amount:,.2f} at {annual_rate * 100:.2f}% is repaid over "
             f"{n_years} years with level annual payments of ${payment:,.2f}. "
             f"Find the outstanding balance after {payment_t} payments "
             f"(retrospective method: accumulated loan minus accumulated payments)."
         )
         wrong_answers = [
             round(payment * _a_n(annual_rate, n_years - payment_t), 2),
-            round(loan_amount * (1 + annual_rate) ** payment_t
-                  + payment * _s_n(annual_rate, payment_t), 2),
-            round(loan_amount * (1 + annual_rate) ** payment_t
-                  - payment * _s_n(annual_rate, payment_t - 1), 2),
+            round(
+                loan_amount * (1 + annual_rate) ** payment_t
+                + payment * _s_n(annual_rate, payment_t),
+                2,
+            ),
+            round(
+                loan_amount * (1 + annual_rate) ** payment_t
+                - payment * _s_n(annual_rate, payment_t - 1),
+                2,
+            ),
         ]
 
     else:
         raise ValueError(f"Unknown ask '{ask}' for loan_amort")
 
     return Problem(
-        "loan_amort", ask, question_text, answer,
+        "loan_amort",
+        ask,
+        question_text,
+        answer,
         make_mc_choices(answer, wrong_answers, rng),
         params={
-            "i": annual_rate, "n": n_years, "loan": loan_amount,
-            "payment": payment, "t": payment_t,
+            "i": annual_rate,
+            "n": n_years,
+            "loan": loan_amount,
+            "payment": payment,
+            "t": payment_t,
         },
         seed=seed,
     )
@@ -116,7 +133,7 @@ def gen_loan_split(ask: str, ranges: dict, seed: int) -> Problem:
         interest_portion = round(payment * (1 - discount_factor ** (n_years - payment_t + 1)), 2)
         answer = interest_portion
         question_text = (
-            f"A loan of ${loan_amount:,.2f} at {annual_rate*100:.2f}% is amortized "
+            f"A loan of ${loan_amount:,.2f} at {annual_rate * 100:.2f}% is amortized "
             f"over {n_years} years with level annual payments of ${payment:,.2f}. "
             f"Find the interest portion of the {ordinal(payment_t)} payment."
         )
@@ -132,7 +149,7 @@ def gen_loan_split(ask: str, ranges: dict, seed: int) -> Problem:
         principal_portion = round(payment * discount_factor ** (n_years - payment_t + 1), 2)
         answer = principal_portion
         question_text = (
-            f"A loan of ${loan_amount:,.2f} at {annual_rate*100:.2f}% is amortized "
+            f"A loan of ${loan_amount:,.2f} at {annual_rate * 100:.2f}% is amortized "
             f"over {n_years} years with level annual payments of ${payment:,.2f}. "
             f"Find the principal repaid in the {ordinal(payment_t)} payment."
         )
@@ -145,7 +162,7 @@ def gen_loan_split(ask: str, ranges: dict, seed: int) -> Problem:
     elif ask == "total_interest_paid":
         answer = round(n_years * payment - loan_amount, 2)
         question_text = (
-            f"A loan of ${loan_amount:,.2f} at {annual_rate*100:.2f}% is amortized "
+            f"A loan of ${loan_amount:,.2f} at {annual_rate * 100:.2f}% is amortized "
             f"over {n_years} years with level annual payments of ${payment:,.2f}. "
             f"Find the total interest paid over the life of the loan."
         )
@@ -159,11 +176,17 @@ def gen_loan_split(ask: str, ranges: dict, seed: int) -> Problem:
         raise ValueError(f"Unknown ask '{ask}' for loan_split")
 
     return Problem(
-        "loan_split", ask, question_text, answer,
+        "loan_split",
+        ask,
+        question_text,
+        answer,
         make_mc_choices(answer, wrong_answers, rng),
         params={
-            "i": annual_rate, "n": n_years, "loan": loan_amount,
-            "payment": payment, "t": payment_t,
+            "i": annual_rate,
+            "n": n_years,
+            "loan": loan_amount,
+            "payment": payment,
+            "t": payment_t,
         },
         seed=seed,
     )
@@ -185,9 +208,9 @@ def gen_sinking_fund(ask: str, ranges: dict, seed: int) -> Problem:
     if ask == "sinking_fund_deposit":
         answer = annual_deposit
         question_text = (
-            f"A borrower takes a ${loan_amount:,.2f} loan at {loan_rate*100:.2f}% "
+            f"A borrower takes a ${loan_amount:,.2f} loan at {loan_rate * 100:.2f}% "
             f"annual interest (interest-only), repaying the principal via a "
-            f"sinking fund earning {fund_rate*100:.2f}% over {n_years} years. "
+            f"sinking fund earning {fund_rate * 100:.2f}% over {n_years} years. "
             f"Find the annual sinking fund deposit."
         )
         wrong_answers = [
@@ -199,9 +222,9 @@ def gen_sinking_fund(ask: str, ranges: dict, seed: int) -> Problem:
     elif ask == "total_periodic_outlay":
         answer = round(annual_deposit + annual_interest_payment, 2)
         question_text = (
-            f"A borrower takes a ${loan_amount:,.2f} loan at {loan_rate*100:.2f}% "
+            f"A borrower takes a ${loan_amount:,.2f} loan at {loan_rate * 100:.2f}% "
             f"annual interest (interest-only), repaying principal via a sinking "
-            f"fund earning {fund_rate*100:.2f}% over {n_years} years. "
+            f"fund earning {fund_rate * 100:.2f}% over {n_years} years. "
             f"Find the total annual outlay (interest + sinking fund deposit)."
         )
         wrong_answers = [
@@ -214,11 +237,17 @@ def gen_sinking_fund(ask: str, ranges: dict, seed: int) -> Problem:
         raise ValueError(f"Unknown ask '{ask}' for sinking_fund")
 
     return Problem(
-        "sinking_fund", ask, question_text, answer,
+        "sinking_fund",
+        ask,
+        question_text,
+        answer,
         make_mc_choices(answer, wrong_answers, rng),
         params={
-            "i_loan": loan_rate, "i_fund": fund_rate, "n": n_years,
-            "loan": loan_amount, "deposit": annual_deposit,
+            "i_loan": loan_rate,
+            "i_fund": fund_rate,
+            "n": n_years,
+            "loan": loan_amount,
+            "deposit": annual_deposit,
         },
         seed=seed,
     )

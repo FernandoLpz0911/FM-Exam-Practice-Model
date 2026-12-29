@@ -1,4 +1,5 @@
 """DKT training loop: masked BCE loss, gradient clipping, AUC evaluation, checkpoint."""
+
 from __future__ import annotations
 
 import json
@@ -20,7 +21,7 @@ _TRAIN_LOG = CHECKPOINT_DIR / "train_log.jsonl"
 
 
 def _bce_loss(
-    predictions: torch.Tensor,   # (B, T, M)
+    predictions: torch.Tensor,  # (B, T, M)
     batch: DKTBatch,
 ) -> torch.Tensor:
     """Masked BCE: only valid (non-padding) steps contribute, gathered at next concept.
@@ -29,12 +30,10 @@ def _bce_loss(
     loss only cares about the concept that's actually asked next; gather
     picks that one prediction per step before comparing to the true outcome.
     """
-    next_concept_idx = batch.t_indices.unsqueeze(-1)     # (B, T, 1), for gather
+    next_concept_idx = batch.t_indices.unsqueeze(-1)  # (B, T, 1), for gather
     p_correct_next = predictions.gather(2, next_concept_idx).squeeze(-1)  # (B, T)
 
-    return nn.functional.binary_cross_entropy(
-        p_correct_next[batch.mask], batch.targets[batch.mask]
-    )
+    return nn.functional.binary_cross_entropy(p_correct_next[batch.mask], batch.targets[batch.mask])
 
 
 def _eval_auc(
@@ -127,12 +126,15 @@ def train(
             # DKTBatch's `inputs` field is unused by _bce_loss (only
             # t_indices/mask/targets matter there): `predictions` is passed
             # as a placeholder just to satisfy the NamedTuple's positional shape.
-            loss = _bce_loss(predictions, DKTBatch(
+            loss = _bce_loss(
                 predictions,
-                batch.targets.to(device),
-                batch.t_indices.to(device),
-                batch.mask.to(device),
-            ))
+                DKTBatch(
+                    predictions,
+                    batch.targets.to(device),
+                    batch.t_indices.to(device),
+                    batch.mask.to(device),
+                ),
+            )
             optimizer.zero_grad()
             loss.backward()
             # Gradient clipping guards against the LSTM's exploding-gradient

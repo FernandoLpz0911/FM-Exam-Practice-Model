@@ -8,6 +8,7 @@ functions form the full lifecycle:
     cs = apply_rating(cs, rating)    # compute updated state via py-fsrs
     save(cs)                         # write back to DB
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass

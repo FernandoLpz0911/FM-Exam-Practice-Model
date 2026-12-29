@@ -1,4 +1,5 @@
 """Tests for engine/tracing/: model, concept_index, dataset, synthetic, train, infer."""
+
 from __future__ import annotations
 
 import json
@@ -46,8 +47,6 @@ class TestDKTModel:
         assert out.shape == (1, 3, 4)
 
 
-
-
 class TestConceptIndex:
     def test_load_real_index(self):
         idx = load()
@@ -82,7 +81,6 @@ class TestConceptIndex:
                 build_and_save(["a", "b", "c"])
 
 
-
 _MINI_INDEX = {"tvm": 0, "annuity": 1}
 
 
@@ -94,7 +92,7 @@ class TestEncodeSequence:
         assert x.shape == (1, 2 * M)
         assert x[0, 0] == 1.0  # concept 0, correct -> hot=0
         assert target[0] == 0.0  # next step is_correct=0
-        assert t_idx[0] == 1     # next step concept=1
+        assert t_idx[0] == 1  # next step concept=1
 
     def test_incorrect_step_encoding(self):
         M = 3
@@ -230,8 +228,6 @@ class TestLoadSequences:
         assert len(seqs) == 1
 
 
-
-
 class TestSeedSynthetic:
     def test_inserts_correct_count(self, seeded_db):
         with patch("engine.tracing.synthetic.load_index", return_value=_MINI_INDEX):
@@ -246,11 +242,11 @@ class TestSeedSynthetic:
         with patch("engine.tracing.synthetic.load_index", return_value=_MINI_INDEX):
             seed_synthetic(n_sessions=3, steps_per_session=2, rng_seed=7)
         conn = sqlite3.connect(str(seeded_db))
-        ended = conn.execute("SELECT COUNT(*) FROM session WHERE ended_at IS NOT NULL").fetchone()[0]
+        ended = conn.execute("SELECT COUNT(*) FROM session WHERE ended_at IS NOT NULL").fetchone()[
+            0
+        ]
         conn.close()
         assert ended == 3
-
-
 
 
 class TestBCELoss:
@@ -276,10 +272,12 @@ class TestEvalAUC:
             targets = torch.ones(B, T)
         else:
             # Guarantee both 0 and 1
-            targets = torch.cat([
-                torch.ones(B // 2, T),
-                torch.zeros(B - B // 2, T),
-            ])
+            targets = torch.cat(
+                [
+                    torch.ones(B // 2, T),
+                    torch.zeros(B - B // 2, T),
+                ]
+            )
         t_idx = torch.zeros(B, T, dtype=torch.long)
         mask = torch.ones(B, T, dtype=torch.bool)
         return model, [DKTBatch(x, targets, t_idx, mask)]
@@ -348,7 +346,6 @@ class TestTrain:
         ):
             result = train(n_epochs=1, device_str="cpu")
         assert result["epochs_run"] == 0
-
 
 
 _MINI_INDEX_3 = {"a": 0, "b": 1, "c": 2}

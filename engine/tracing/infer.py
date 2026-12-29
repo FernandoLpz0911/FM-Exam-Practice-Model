@@ -9,6 +9,7 @@ dkt_is_active()      Returns True only when both the interaction-count gate and
                      the AUC gate are cleared (see engine/config.py).
 checkpoint_meta()    Reads epoch/val_auc/n_concepts from the saved checkpoint.
 """
+
 from __future__ import annotations
 
 import torch
@@ -73,16 +74,14 @@ def predict(
         one_hot_input[0, t, hot_index] = 1.0
 
     with torch.no_grad():
-        predictions = model(one_hot_input.to(device))   # (1, T, M)
+        predictions = model(one_hot_input.to(device))  # (1, T, M)
 
     # Only the final timestep's prediction reflects the full history; this
     # is "P(correct) on each concept if asked right now."
-    last_step_predictions = predictions[0, -1, :].cpu()     # (M,)
+    last_step_predictions = predictions[0, -1, :].cpu()  # (M,)
 
     index_to_concept_id = {idx: cid for cid, idx in concept_index.items()}
-    return {
-        index_to_concept_id[i]: float(last_step_predictions[i]) for i in range(n_concepts)
-    }
+    return {index_to_concept_id[i]: float(last_step_predictions[i]) for i in range(n_concepts)}
 
 
 def dkt_is_active() -> bool:

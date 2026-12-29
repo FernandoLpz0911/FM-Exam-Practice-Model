@@ -1,4 +1,5 @@
 """Generators for interest theory: TVM basics, nominal rates, force of interest, discount rate."""
+
 from __future__ import annotations
 
 import math
@@ -19,7 +20,7 @@ def gen_interest_tvm(ask: str, ranges: dict, seed: int) -> Problem:
     if ask == "future_value":
         answer = round(present_value * (1 + annual_rate) ** n_years, 2)
         question_text = (
-            f"An account earns {annual_rate*100:.1f}% annual effective interest. "
+            f"An account earns {annual_rate * 100:.1f}% annual effective interest. "
             f"A deposit of ${present_value:,.2f} is made today. "
             f"Find the account value in {n_years} years."
         )
@@ -35,9 +36,9 @@ def gen_interest_tvm(ask: str, ranges: dict, seed: int) -> Problem:
 
     elif ask == "present_value":
         future_value = round(present_value * (1 + annual_rate) ** n_years, 2)
-        answer = round(future_value * discount_factor ** n_years, 2)
+        answer = round(future_value * discount_factor**n_years, 2)
         question_text = (
-            f"An account earns {annual_rate*100:.1f}% annual effective interest. "
+            f"An account earns {annual_rate * 100:.1f}% annual effective interest. "
             f"Find the present value of ${future_value:,.2f} due in {n_years} years."
         )
         wrong_answers = [
@@ -64,7 +65,7 @@ def gen_interest_tvm(ask: str, ranges: dict, seed: int) -> Problem:
         future_value = round(present_value * (1 + annual_rate) ** n_years, 2)
         answer = n_years
         question_text = (
-            f"At {annual_rate*100:.1f}% annual effective interest, "
+            f"At {annual_rate * 100:.1f}% annual effective interest, "
             f"${present_value:,.2f} grows to ${future_value:,.2f}. "
             f"How many years does this take?"
         )
@@ -78,9 +79,13 @@ def gen_interest_tvm(ask: str, ranges: dict, seed: int) -> Problem:
         raise ValueError(f"Unknown ask '{ask}' for interest_tvm")
 
     return Problem(
-        "interest_tvm", ask, question_text, answer,
+        "interest_tvm",
+        ask,
+        question_text,
+        answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={"i": annual_rate, "n": n_years, "pv": present_value}, seed=seed,
+        params={"i": annual_rate, "n": n_years, "pv": present_value},
+        seed=seed,
     )
 
 
@@ -100,7 +105,7 @@ def gen_interest_nominal(ask: str, ranges: dict, seed: int) -> Problem:
         answer = round(effective_annual_rate, 4)
         question_text = (
             f"The nominal interest rate compounded {compounding_label(compounding_freq)} is "
-            f"{nominal_rate*100:.4f}%. Find the annual effective interest rate."
+            f"{nominal_rate * 100:.4f}%. Find the annual effective interest rate."
         )
         wrong_answers = [
             round(nominal_rate, 4),
@@ -113,15 +118,17 @@ def gen_interest_nominal(ask: str, ranges: dict, seed: int) -> Problem:
             compounding_freq * ((1 + effective_annual_rate) ** (1 / compounding_freq) - 1), 6
         )
         question_text = (
-            f"The annual effective interest rate is {effective_annual_rate*100:.2f}%. "
+            f"The annual effective interest rate is {effective_annual_rate * 100:.2f}%. "
             f"Find the nominal rate compounded {compounding_label(compounding_freq)}."
         )
         wrong_answers = [
             round(effective_annual_rate * compounding_freq, 4),
             round(effective_annual_rate, 4),
-            round(compounding_freq * (
-                (1 + effective_annual_rate) ** (1 / (compounding_freq + 1)) - 1
-            ), 4),
+            round(
+                compounding_freq
+                * ((1 + effective_annual_rate) ** (1 / (compounding_freq + 1)) - 1),
+                4,
+            ),
         ]
 
     elif ask == "equivalent_rate":
@@ -136,13 +143,12 @@ def gen_interest_nominal(ask: str, ranges: dict, seed: int) -> Problem:
             compounding_freq * ((1 + effective_annual_rate) ** (1 / compounding_freq) - 1), 6
         )
         answer = round(
-            new_compounding_freq * (
-                (1 + effective_annual_rate) ** (1 / new_compounding_freq) - 1
-            ), 6
+            new_compounding_freq * ((1 + effective_annual_rate) ** (1 / new_compounding_freq) - 1),
+            6,
         )
         question_text = (
             f"The nominal rate compounded {compounding_label(compounding_freq)} is "
-            f"{old_nominal_rate*100:.4f}%. Find the equivalent nominal rate "
+            f"{old_nominal_rate * 100:.4f}%. Find the equivalent nominal rate "
             f"compounded {compounding_label(new_compounding_freq)}."
         )
         wrong_answers = [
@@ -158,9 +164,13 @@ def gen_interest_nominal(ask: str, ranges: dict, seed: int) -> Problem:
         raise ValueError(f"Unknown ask '{ask}' for interest_nominal")
 
     return Problem(
-        "interest_nominal", ask, question_text, answer,
+        "interest_nominal",
+        ask,
+        question_text,
+        answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params=params, seed=seed,
+        params=params,
+        seed=seed,
     )
 
 
@@ -177,7 +187,7 @@ def gen_interest_force(ask: str, ranges: dict, seed: int) -> Problem:
     if ask == "force_from_rate":
         answer = round(force_of_interest, 6)
         question_text = (
-            f"The annual effective interest rate is {annual_rate*100:.2f}%. "
+            f"The annual effective interest rate is {annual_rate * 100:.2f}%. "
             f"Find the force of interest delta = ln(1+i)."
         )
         wrong_answers = [
@@ -217,9 +227,13 @@ def gen_interest_force(ask: str, ranges: dict, seed: int) -> Problem:
         raise ValueError(f"Unknown ask '{ask}' for interest_force")
 
     return Problem(
-        "interest_force", ask, question_text, answer,
+        "interest_force",
+        ask,
+        question_text,
+        answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params=params, seed=seed,
+        params=params,
+        seed=seed,
     )
 
 
@@ -232,13 +246,16 @@ def gen_interest_discount(ask: str, ranges: dict, seed: int) -> Problem:
     discount_rate = round(annual_rate / (1 + annual_rate), 6)
     discount_factor = round(1 / (1 + annual_rate), 6)
     params: dict = {
-        "i": annual_rate, "d": discount_rate, "v": discount_factor, "n": n_years,
+        "i": annual_rate,
+        "d": discount_rate,
+        "v": discount_factor,
+        "n": n_years,
     }
 
     if ask == "discount_from_interest":
         answer = round(discount_rate, 6)
         question_text = (
-            f"The annual effective interest rate is {annual_rate*100:.2f}%. "
+            f"The annual effective interest rate is {annual_rate * 100:.2f}%. "
             f"Find the annual effective discount rate d = i/(1+i)."
         )
         # If "1 - v" happens to round to the same value as the correct answer
@@ -256,7 +273,7 @@ def gen_interest_discount(ask: str, ranges: dict, seed: int) -> Problem:
     elif ask == "interest_from_discount":
         answer = round(annual_rate, 4)
         question_text = (
-            f"The annual effective discount rate is d = {discount_rate*100:.4f}%. "
+            f"The annual effective discount rate is d = {discount_rate * 100:.4f}%. "
             f"Find the annual effective interest rate i = d/(1-d)."
         )
         wrong_answers = [
@@ -267,9 +284,9 @@ def gen_interest_discount(ask: str, ranges: dict, seed: int) -> Problem:
 
     elif ask == "pv_using_discount":
         future_value = round(float(rng.uniform(1000, 20000)), 2)
-        answer = round(future_value * discount_factor ** n_years, 2)
+        answer = round(future_value * discount_factor**n_years, 2)
         question_text = (
-            f"Using discount rate d = {discount_rate*100:.4f}%, find the present "
+            f"Using discount rate d = {discount_rate * 100:.4f}%, find the present "
             f"value of ${future_value:,.2f} due in {n_years} years. [Hint: v = 1-d]"
         )
         wrong_answers = [
@@ -283,7 +300,11 @@ def gen_interest_discount(ask: str, ranges: dict, seed: int) -> Problem:
         raise ValueError(f"Unknown ask '{ask}' for interest_discount")
 
     return Problem(
-        "interest_discount", ask, question_text, answer,
+        "interest_discount",
+        ask,
+        question_text,
+        answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params=params, seed=seed,
+        params=params,
+        seed=seed,
     )

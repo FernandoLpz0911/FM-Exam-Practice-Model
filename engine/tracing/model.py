@@ -1,4 +1,5 @@
 """DKT LSTM model (Piech et al., NeurIPS 2015)."""
+
 from __future__ import annotations
 
 import torch

@@ -1,4 +1,5 @@
 """The concept graph that ships must work: every question it can ask, answered and explained."""
+
 from __future__ import annotations
 
 import json
@@ -34,10 +35,13 @@ def test_worked_solution_reaches_the_graded_answer(kind, ask, ranges):
         assert len(set(problem.choices)) == 4
 
 
-@pytest.mark.parametrize("ask, amounts", [
-    ("pv_arithmetic_inc", lambda base, n: [base * t for t in range(1, n + 1)]),
-    ("pv_arithmetic_dec", lambda base, n: [base * t for t in range(n, 0, -1)]),
-])
+@pytest.mark.parametrize(
+    "ask, amounts",
+    [
+        ("pv_arithmetic_inc", lambda base, n: [base * t for t in range(1, n + 1)]),
+        ("pv_arithmetic_dec", lambda base, n: [base * t for t in range(n, 0, -1)]),
+    ],
+)
 def test_varying_annuity_matches_discounting_each_payment(ask, amounts):
     for seed in range(25):
         problem = generate("annuity_varying", ask, _params("annuity_varying"), seed)
@@ -50,7 +54,9 @@ def test_varying_annuity_matches_discounting_each_payment(ask, amounts):
 
 def test_put_prices_are_never_negative():
     for seed in range(300):
-        problem = generate("put_call_parity", "find_put_from_call", _params("put_call_parity"), seed)
+        problem = generate(
+            "put_call_parity", "find_put_from_call", _params("put_call_parity"), seed
+        )
         assert problem.correct_answer > 0
 
 
@@ -72,7 +78,15 @@ def test_mock_exam_starts_with_the_shipped_concepts(tmp_path, monkeypatch):
 
 def test_ordinal_and_compounding_labels():
     assert [ordinal(n) for n in (1, 2, 3, 4, 11, 12, 13, 21, 22)] == [
-        "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd",
+        "1st",
+        "2nd",
+        "3rd",
+        "4th",
+        "11th",
+        "12th",
+        "13th",
+        "21st",
+        "22nd",
     ]
     assert compounding_label(4) == "quarterly"
     assert compounding_label(3) == "3 times a year"
