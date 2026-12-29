@@ -24,7 +24,7 @@ class TestDispatch:
 class TestInterestNominal:
     def test_equivalent_rate(self):
         result = solve("interest_nominal", "equivalent_rate",
-                       {"i_eff": 0.05, "m": 12, "m_old": 4, "m_new": 2})
+                       {"i_eff": 0.05, "m": 12, "m_old": 12, "m_new": 2, "i_nom_old": 0.048889})
         assert not math.isnan(result.answer)
         assert result.answer == pytest.approx(
             2 * ((1 + 0.05) ** (1 / 2) - 1), abs=1e-4
@@ -70,8 +70,8 @@ class TestAnnuityDue:
 
     def test_payment_from_pv_due(self):
         result = solve("annuity_due", "payment_from_pv_due",
-                       {"i": 0.05, "n": 10, "payment": 500})
-        assert not math.isnan(result.answer)
+                       {"i": 0.05, "n": 10, "payment": 500, "pv": 10000})
+        assert result.answer == pytest.approx(1233.38, abs=0.01)
 
     def test_unknown_ask(self):
         result = solve("annuity_due", "__bogus__",
@@ -186,8 +186,9 @@ class TestConvexityUnknown:
 
 class TestImmunization:
     def test_redington_conditions(self):
-        result = solve("immunization", "redington_conditions", {})
-        assert math.isnan(result.answer)  # answer is nan by design
+        result = solve("immunization", "redington_conditions",
+                       {"w1": 0.4, "d1": 3.0, "d2": 10.0, "d_liab": 6.0, "pv_liab": 10000.0})
+        assert result.answer == pytest.approx(7.2)
         assert len(result.steps) >= 4
 
     def test_unknown_ask(self):
@@ -235,9 +236,9 @@ class TestPutCallParity:
     def test_arbitrage_check(self):
         result = solve("put_call_parity", "arbitrage_check",
                        {"S0": 100, "K": 100, "r": 0.05, "T": 1,
-                        "call_price": 10, "put_price": 5.24, "pv_K": 95.24})
-        assert not math.isnan(result.answer)
-        assert result.answer >= 0  # arb profit is non-negative absolute value
+                        "call_price": 10, "put_price": 5.24, "pv_K": 95.24,
+                        "market_call_price": 11.5})
+        assert result.answer == pytest.approx(1.5)
 
     def test_unknown_ask(self):
         result = solve("put_call_parity", "__bogus__",

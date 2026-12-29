@@ -136,12 +136,9 @@ def _s_interest_nominal(ask: str, params: dict) -> Solved:
         # Bridge through the effective annual rate rather than scaling the
         # nominal rate by the frequency ratio directly — that shortcut is the
         # exact misconception this ask variant is meant to surface.
-        old_freq = params.get("m_old", compounding_freq)
-        new_freq = params.get("m_new", compounding_freq)
-        old_nominal_rate = params.get(
-            "i_nom_old",
-            round(compounding_freq * ((1 + effective_annual_rate)**(1/compounding_freq)-1), 6),
-        )
+        old_freq = params["m_old"]
+        new_freq = params["m_new"]
+        old_nominal_rate = params["i_nom_old"]
         new_nominal_rate = round(
             new_freq * ((1 + effective_annual_rate) ** (1 / new_freq) - 1), 6
         )
@@ -175,7 +172,7 @@ def _s_interest_force(ask: str, params: dict) -> Solved:
         ], {})
 
     if ask == "accumulation_continuous":
-        present_value = params.get("pv", params.get("PV", 1000))
+        present_value = params["pv"]
         force_of_interest = params["delta"]
         n_years = params["t"]
         future_value = round(present_value * math.exp(force_of_interest * n_years), 2)
@@ -212,7 +209,7 @@ def _s_interest_discount(ask: str, params: dict) -> Solved:
     if ask == "pv_using_discount":
         discount_rate = params["d"]
         n_years = params["n"]
-        future_value = params.get("fv", params.get("FV", 1000))
+        future_value = params["fv"]
         discount_factor = round((1 - discount_rate) ** n_years, 6)
         present_value = round(future_value * discount_factor, 2)
         return Solved(present_value, [
@@ -254,11 +251,11 @@ def _s_annuity_immediate(ask: str, params: dict) -> Solved:
         ], {"s_n": fv_factor})
 
     if ask == "payment_from_pv":
-        loan_amount = round(payment * pv_factor, 2)   # recompute for display
+        loan_amount = params["loan"]
         payment_answer = round(loan_amount / pv_factor, 2)
         return Solved(payment_answer, [
             f"PV = PMT · a_{n_years}|  ⟹  PMT = PV / a_{n_years}|",
-            f"PV = {payment} × {pv_factor} = {loan_amount},  a_{n_years}| = {pv_factor}",
+            f"PV = {loan_amount},  a_{n_years}| = {pv_factor}",
             f"PMT = {loan_amount} / {pv_factor} = {payment_answer}",
         ], {"a_n": pv_factor})
 
@@ -307,12 +304,11 @@ def _s_annuity_due(ask: str, params: dict) -> Solved:
         ], {"s_due": fv_factor_due})
 
     if ask == "payment_from_pv_due":
-        present_value = round(payment * pv_factor_due, 2)
+        present_value = params["pv"]
         payment_answer = round(present_value / pv_factor_due, 2)
         return Solved(payment_answer, [
             f"PV = PMT · ä_{n_years}|  ⟹  PMT = PV / ä_{n_years}|",
-            f"PV = {payment} × {pv_factor_due} = {present_value},  "
-            f"ä_{n_years}| = {pv_factor_due}",
+            f"PV = {present_value},  ä_{n_years}| = {pv_factor_due}",
             f"PMT = {present_value} / {pv_factor_due} = {payment_answer}",
         ], {"a_due": pv_factor_due})
 
@@ -341,11 +337,10 @@ def _s_perpetuity(ask: str, params: dict) -> Solved:
         ], {"a_due_inf": round((1 + annual_rate) / annual_rate, 6)})
 
     if ask == "payment_from_perp_pv":
-        present_value = round(payment / annual_rate, 2)   # actual PV from generator math
+        present_value = params["pv"]
         payment_answer = round(present_value * annual_rate, 2)
         return Solved(payment_answer, [
             "PV = PMT/i  ⟹  PMT = PV·i",
-            f"PV = {payment}/{annual_rate} = {present_value}",
             f"PMT = {present_value} × {annual_rate} = {payment_answer}",
         ], {})
 
@@ -401,18 +396,15 @@ def _s_annuity_varying(ask: str, params: dict) -> Solved:
         pv_factor_due = round((1 + annual_rate) * pv_factor, 6)
         n_times_discount = round(n_years * discount_factor**n_years, 6)
         increasing_factor = round((pv_factor_due - n_times_discount) / annual_rate, 6)
-        present_value = round(
-            base_payment * pv_factor + base_payment * increasing_factor, 2
-        )
+        present_value = round(base_payment * increasing_factor, 2)
         return Solved(present_value, [
-            f"Increasing annuity: payment at time t = {base_payment} + (t-1)·{base_payment}.",
-            f"PV = base·a_{n_years}| + base·(Iä)_{n_years}|/i",
+            f"Increasing annuity: payment at time t = {base_payment}·t.",
+            f"PV = base·(Ia)_{n_years}|,  (Ia)_n| = (ä_n| - n·v^n)/i",
             f"a_{n_years}| = {pv_factor},  ä_{n_years}| = {pv_factor_due}",
             f"n·v^n = {n_years}·{round(discount_factor**n_years,6)} = {n_times_discount}",
-            f"(Iä)_{n_years}| = ({pv_factor_due} - {n_times_discount})/{annual_rate} "
+            f"(Ia)_{n_years}| = ({pv_factor_due} - {n_times_discount})/{annual_rate} "
             f"= {increasing_factor}",
-            f"PV = {base_payment}·{pv_factor} + {base_payment}·{increasing_factor} "
-            f"= {present_value}",
+            f"PV = {base_payment}·{increasing_factor} = {present_value}",
         ], {"a_n": pv_factor, "ia_term": increasing_factor})
 
     if ask == "pv_arithmetic_dec":
@@ -422,12 +414,15 @@ def _s_annuity_varying(ask: str, params: dict) -> Solved:
         increasing_factor = round(
             (pv_factor_due - n_years * discount_factor**n_years) / annual_rate, 6
         )
-        present_value = round((base_payment + 1) * pv_factor - increasing_factor, 2)
+        decreasing_factor = round((n_years + 1) * pv_factor - increasing_factor, 6)
+        present_value = round(base_payment * decreasing_factor, 2)
         return Solved(present_value, [
-            f"Decreasing annuity: payment at time t = {base_payment} - (t-1)·1.",
-            f"PV = (base+1)·a_{n_years}| - (Ia)_{n_years}|",
+            f"Decreasing annuity: payment at time t = {base_payment}·({n_years+1}-t).",
+            f"PV = base·(Da)_{n_years}|,  (Da)_n| = (n+1)·a_n| - (Ia)_n|",
             f"a_{n_years}| = {pv_factor},  (Ia)_{n_years}| = {increasing_factor}",
-            f"PV = {base_payment+1}·{pv_factor} - {increasing_factor} = {present_value}",
+            f"(Da)_{n_years}| = {n_years+1}·{pv_factor} - {increasing_factor} "
+            f"= {decreasing_factor}",
+            f"PV = {base_payment}·{decreasing_factor} = {present_value}",
         ], {"a_n": pv_factor, "ia": increasing_factor})
 
     if ask == "pv_geometric":
@@ -687,10 +682,7 @@ def _s_bond_prem_disc(ask: str, params: dict) -> Solved:
         ], {"a_n": pv_factor, "premium": premium_or_discount})
 
     if ask == "book_value_tth":
-        # NOTE: the generator (gen_bond_prem_disc in engine/generation/bond.py)
-        # picks coupon_number randomly but doesn't persist it into params, so
-        # this defaults to t=1 — see the comment there for the same caveat.
-        coupon_number = params.get("t", 1)
+        coupon_number = params["t"]
         remaining_pv_factor = round(_a_n(yield_rate, n_years - coupon_number), 6)
         book_value = round(face + (coupon_rate - yield_rate) * face * remaining_pv_factor, 2)
         rate_gap_times_face = round((coupon_rate - yield_rate) * face, 4)
@@ -759,15 +751,15 @@ def _s_modified_duration(ask: str, params: dict) -> Solved:
         ], {})
 
     if ask == "price_change_approx":
-        face = params.get("face", 1000)
-        coupon_rate = params.get("r", 0)
-        n_years = params.get("n", 1)
+        face = params["face"]
+        coupon_rate = params["r"]
+        n_years = params["n"]
         discount_factor = 1 / (1 + yield_rate)
         cashflows = [(t, face * coupon_rate) for t in range(1, n_years + 1)]
         if cashflows:
             cashflows[-1] = (n_years, face * coupon_rate + face)
         price = sum(cf * discount_factor ** t for t, cf in cashflows)
-        yield_shift = params.get("delta_i", 0.01)
+        yield_shift = params["delta_i"]
         price_change = round(-modified_duration * price * yield_shift, 2)
         return Solved(price_change, [
             "Price change approximation: ΔP ≈ -D_mod · P · Δi",
@@ -782,7 +774,7 @@ def _s_modified_duration(ask: str, params: dict) -> Solved:
 def _s_convexity(ask: str, params: dict) -> Solved:
     yield_rate = params["i"]
     convexity = params["convexity"]
-    price = params.get("price", 1000)
+    price = params["price"]
 
     if ask == "convexity_bond":
         face = params["face"]
@@ -803,8 +795,8 @@ def _s_convexity(ask: str, params: dict) -> Solved:
         ], {"price": round(price_total, 4)})
 
     if ask == "second_order_price_approx":
-        modified_duration = params.get("d_mod", 0)
-        yield_shift = params.get("delta_i", 0.01)
+        modified_duration = params["d_mod"]
+        yield_shift = params["delta_i"]
         price_change = round(
             -modified_duration * price * yield_shift
             + 0.5 * convexity * price * yield_shift ** 2, 2
@@ -825,25 +817,24 @@ def _s_convexity(ask: str, params: dict) -> Solved:
 @_reg("immunization")
 def _s_immunization(ask: str, params: dict) -> Solved:
     if ask == "redington_conditions":
-        # The generator doesn't persist its randomly-chosen liability/asset
-        # numbers into params (see the NOTE in gen_immunization), so there's
-        # no scenario data to plug into a worked numeric answer here — this
-        # variant is intentionally NaN and only explains the theory.
-        return Solved(float("nan"), [
+        weight1, duration1, duration2 = params["w1"], params["d1"], params["d2"]
+        weight2 = round(1 - weight1, 2)
+        asset_duration = round(weight1 * duration1 + weight2 * duration2, 4)
+        return Solved(asset_duration, [
             "Redington immunization requires three conditions:",
             "1. PV(assets) = PV(liabilities) at current yield i",
             "2. D_mac(assets) = D_mac(liabilities)  [duration match]",
             "3. Convexity(assets) > Convexity(liabilities)  [dispersion condition]",
-            "Compute asset portfolio duration as w₁·D₁ + w₂·D₂.",
+            "Portfolio duration is the weighted average: D_A = w₁·D₁ + w₂·D₂",
+            f"= {weight1}·{duration1} + {weight2}·{duration2} = {asset_duration}",
+            f"The liability duration is {params['d_liab']}, so condition 2 "
+            f"{'holds' if asset_duration == params['d_liab'] else 'does not hold yet'}.",
         ], {})
 
     if ask == "full_immunization_weight":
-        # NOTE: target_duration/bond1_duration/bond2_duration aren't persisted
-        # by the generator either (same caveat as above), so this falls back
-        # to fixed example numbers rather than the actual generated scenario.
-        target_duration = params.get("H", 6)
-        bond1_duration = params.get("d1", 3)
-        bond2_duration = params.get("d2", 10)
+        target_duration = params["H"]
+        bond1_duration = params["d1"]
+        bond2_duration = params["d2"]
         bond1_weight = round(
             (bond2_duration - target_duration) / (bond2_duration - bond1_duration), 4
         )
@@ -920,14 +911,8 @@ def _s_forward_contract(ask: str, params: dict) -> Solved:
         ], {})
 
     if ask == "forward_payoff":
-        # NOTE: the generator (gen_forward_contract, forward_payoff branch in
-        # engine/generation/derivatives.py) doesn't persist its randomly
-        # generated price_at_expiry, so the default below (= spot_price) will
-        # generally not match the question actually shown to the user.
-        delivery_price = params.get(
-            "K", round(spot_price * (1 + risk_free_rate) ** maturity_years, 2)
-        )
-        price_at_expiry = params.get("ST", spot_price)
+        delivery_price = params["K"]
+        price_at_expiry = params["ST"]
         payoff = round(price_at_expiry - delivery_price, 2)
         return Solved(payoff, [
             "Long forward payoff at expiry: ST - K",
@@ -1010,12 +995,13 @@ def _s_put_call_parity(ask: str, params: dict) -> Solved:
 
     if ask == "arbitrage_check":
         fair_call_price = round(put_price + spot_price - strike_pv, 2)
-        arbitrage_profit = round(abs(call_price - fair_call_price), 2)
+        market_call_price = params["market_call_price"]
+        arbitrage_profit = round(abs(market_call_price - fair_call_price), 2)
         return Solved(arbitrage_profit, [
             f"Fair call = P + S₀ - PV(K) = {put_price}+{spot_price}-{strike_pv} "
             f"= {fair_call_price}",
-            f"Market call = {call_price}",
-            f"Arbitrage profit = |{call_price} - {fair_call_price}| = {arbitrage_profit}",
+            f"Market call = {market_call_price}",
+            f"Arbitrage profit = |{market_call_price} - {fair_call_price}| = {arbitrage_profit}",
         ], {})
 
     return _unknown(ask)

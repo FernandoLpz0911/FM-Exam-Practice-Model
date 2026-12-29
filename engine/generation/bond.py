@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from engine.generation.base import Problem, make_mc_choices, register
+from engine.generation.base import Problem, make_mc_choices, ordinal, register
 
 
 def _a_n(i: float, n: int) -> float:
@@ -165,6 +165,10 @@ def gen_bond_prem_disc(ask: str, ranges: dict, seed: int) -> Problem:
     # P - C = (g-i)*C*a_n|: positive when coupon_rate > yield_rate (bond sells
     # at a premium), negative when coupon_rate < yield_rate (sells at a discount).
     premium_or_discount = round((coupon_rate - yield_rate) * face * pv_factor, 2)
+    params: dict = {
+        "face": face, "r": coupon_rate, "i": yield_rate, "n": n_years,
+        "price": price, "premium": premium_or_discount,
+    }
 
     if ask == "premium_discount_amount":
         is_premium = coupon_rate > yield_rate
@@ -193,7 +197,7 @@ def gen_bond_prem_disc(ask: str, ranges: dict, seed: int) -> Problem:
             f"A ${face:,.0f} par bond has coupon rate {coupon_rate*100:.2f}% and "
             f"yield {yield_rate*100:.2f}%, maturing in {n_years} years. "
             f"Find the book value (amortized cost) immediately after the "
-            f"{coupon_number}th coupon."
+            f"{ordinal(coupon_number)} coupon."
         )
         wrong_answers = [
             round(face + (coupon_rate - yield_rate) * face
@@ -202,12 +206,7 @@ def gen_bond_prem_disc(ask: str, ranges: dict, seed: int) -> Problem:
                   * _a_n(yield_rate, n_years - coupon_number - 1), 2),
             round(price + coupon_number * premium_or_discount / n_years, 2),
         ]
-        # NOTE: coupon_number is randomly chosen above but is NOT saved into
-        # `params` below — the solver (_s_bond_prem_disc in solve.py) falls
-        # back to t=1 via params.get("t", 1), so the worked solution it shows
-        # will only match this question when coupon_number happens to be 1.
-        # This is a pre-existing generator/solver param mismatch, not
-        # something introduced by this pass.
+        params["t"] = coupon_number
 
     else:
         raise ValueError(f"Unknown ask '{ask}' for bond_prem_disc")
@@ -215,9 +214,5 @@ def gen_bond_prem_disc(ask: str, ranges: dict, seed: int) -> Problem:
     return Problem(
         "bond_prem_disc", ask, question_text, answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={
-            "face": face, "r": coupon_rate, "i": yield_rate, "n": n_years,
-            "price": price, "premium": premium_or_discount,
-        },
-        seed=seed,
+        params=params, seed=seed,
     )

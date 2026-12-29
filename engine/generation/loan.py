@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from engine.generation.base import Problem, make_mc_choices, register
+from engine.generation.base import Problem, make_mc_choices, ordinal, register
 
 
 def _a_n(i: float, n: int) -> float:
@@ -56,7 +56,7 @@ def gen_loan_amort(ask: str, ranges: dict, seed: int) -> Problem:
         question_text = (
             f"A loan of ${loan_amount:,.2f} at {annual_rate*100:.2f}% is repaid over "
             f"{n_years} years with level annual payments of ${payment:,.2f}. "
-            f"Find the outstanding balance immediately after the {payment_t}th payment "
+            f"Find the outstanding balance immediately after the {ordinal(payment_t)} payment "
             f"(prospective method: PV of remaining payments)."
         )
         wrong_answers = [
@@ -118,7 +118,7 @@ def gen_loan_split(ask: str, ranges: dict, seed: int) -> Problem:
         question_text = (
             f"A loan of ${loan_amount:,.2f} at {annual_rate*100:.2f}% is amortized "
             f"over {n_years} years with level annual payments of ${payment:,.2f}. "
-            f"Find the interest portion of the {payment_t}th payment."
+            f"Find the interest portion of the {ordinal(payment_t)} payment."
         )
         wrong_answers = [
             round(loan_amount * annual_rate * discount_factor ** (payment_t - 1), 2),
@@ -134,7 +134,7 @@ def gen_loan_split(ask: str, ranges: dict, seed: int) -> Problem:
         question_text = (
             f"A loan of ${loan_amount:,.2f} at {annual_rate*100:.2f}% is amortized "
             f"over {n_years} years with level annual payments of ${payment:,.2f}. "
-            f"Find the principal repaid in the {payment_t}th payment."
+            f"Find the principal repaid in the {ordinal(payment_t)} payment."
         )
         wrong_answers = [
             round(loan_amount / n_years, 2),
