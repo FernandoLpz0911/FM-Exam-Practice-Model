@@ -19,11 +19,11 @@ from engine.db.dao import Concept
 # Inside the ranges of the February 2027 Exam FM syllabus. A test keeps them there.
 # Derivatives left the syllabus, so those topics are only for practice.
 BAND_WEIGHT: dict[str, float] = {
-    "interest": 0.10,   # 5 to 15%
-    "annuity": 0.25,    # 20 to 30%
-    "loan": 0.20,       # 15 to 25%
-    "bond": 0.20,       # 15 to 25%
-    "duration": 0.25,   # 20 to 30%, with yield rates and spot and forward rates
+    "interest": 0.10,  # 5 to 15%
+    "annuity": 0.25,  # 20 to 30%
+    "loan": 0.20,  # 15 to 25%
+    "bond": 0.20,  # 15 to 25%
+    "duration": 0.25,  # 20 to 30%, with yield rates and spot and forward rates
 }
 
 
@@ -32,7 +32,7 @@ def questions_per_category(n: int) -> dict[str, int]:
     exact = {cat: n * weight / sum(BAND_WEIGHT.values()) for cat, weight in BAND_WEIGHT.items()}
     counts = {cat: int(share) for cat, share in exact.items()}
     largest_left_over = sorted(exact, key=lambda cat: counts[cat] - exact[cat])
-    for cat in largest_left_over[:n - sum(counts.values())]:
+    for cat in largest_left_over[: n - sum(counts.values())]:
         counts[cat] += 1
     return counts
 

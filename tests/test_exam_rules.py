@@ -1,4 +1,5 @@
 """The mock exam follows the syllabus, and every answer is graded by the server once."""
+
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -15,14 +16,20 @@ SEED_PATH = Path(__file__).resolve().parents[1] / "data" / "concept_graph.seed.j
 
 # Topic ranges from https://www.soa.org/globalassets/assets/files/edu/2027/spring/syllabi/
 # 2027-02-exam-fm-syllabus.pdf
-SYLLABUS = {"interest": (0.05, 0.15), "annuity": (0.20, 0.30), "loan": (0.15, 0.25),
-            "bond": (0.15, 0.25), "duration": (0.20, 0.30)}
+SYLLABUS = {
+    "interest": (0.05, 0.15),
+    "annuity": (0.20, 0.30),
+    "loan": (0.15, 0.25),
+    "bond": (0.15, 0.25),
+    "duration": (0.20, 0.30),
+}
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
     from engine.main import app
+
     with patch("engine.db.seed.build_and_save"):
         seed_module.load(SEED_PATH)
     return TestClient(app)
