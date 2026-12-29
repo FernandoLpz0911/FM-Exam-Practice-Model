@@ -3,6 +3,7 @@
 Simulates a student who starts weak and improves over time.  Writes directly
 to the interaction and session tables so `train.py` can run immediately.
 """
+
 from __future__ import annotations
 
 import random
@@ -43,9 +44,7 @@ def seed_synthetic(
     with get_connection() as conn:
         for _ in range(n_sessions):
             started_at = _now_iso()
-            cursor = conn.execute(
-                "INSERT INTO session (started_at) VALUES (?)", (started_at,)
-            )
+            cursor = conn.execute("INSERT INTO session (started_at) VALUES (?)", (started_at,))
             session_id = cursor.lastrowid
 
             for _ in range(steps_per_session):

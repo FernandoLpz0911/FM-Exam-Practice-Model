@@ -1,4 +1,5 @@
 """Matplotlib charts: readiness over time, per-category mastery."""
+
 from __future__ import annotations
 
 import io
@@ -13,8 +14,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 def _fig_to_png(fig: plt.Figure) -> bytes:
     buf = io.BytesIO()
-    fig.savefig(buf, format="png", dpi=120, bbox_inches="tight",
-                facecolor=fig.get_facecolor())
+    fig.savefig(buf, format="png", dpi=120, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     buf.seek(0)
     return buf.read()
@@ -30,8 +30,16 @@ def readiness_over_time(snapshots: list[dict], pass_threshold: float = 0.70) -> 
     if not snapshots:
         fig, ax = plt.subplots(figsize=(8, 3), facecolor="#0f1117")
         ax.set_facecolor("#1a1d27")
-        ax.text(0.5, 0.5, "No readiness data yet", transform=ax.transAxes,
-                ha="center", va="center", color="#8892a4", fontsize=13)
+        ax.text(
+            0.5,
+            0.5,
+            "No readiness data yet",
+            transform=ax.transAxes,
+            ha="center",
+            va="center",
+            color="#8892a4",
+            fontsize=13,
+        )
         ax.set_axis_off()
         return _fig_to_png(fig)
 
@@ -41,10 +49,15 @@ def readiness_over_time(snapshots: list[dict], pass_threshold: float = 0.70) -> 
     fig, ax = plt.subplots(figsize=(8, 3.5), facecolor="#0f1117")
     ax.set_facecolor("#1a1d27")
 
-    ax.plot(dates, scores, color="#6c8ef5", linewidth=2, marker="o",
-            markersize=4, zorder=3)
-    ax.axhline(pass_threshold, color="#4ade80", linewidth=1.2,
-               linestyle="--", alpha=0.7, label=f"Pass target ({pass_threshold:.0%})")
+    ax.plot(dates, scores, color="#6c8ef5", linewidth=2, marker="o", markersize=4, zorder=3)
+    ax.axhline(
+        pass_threshold,
+        color="#4ade80",
+        linewidth=1.2,
+        linestyle="--",
+        alpha=0.7,
+        label=f"Pass target ({pass_threshold:.0%})",
+    )
     ax.fill_between(dates, scores, alpha=0.15, color="#6c8ef5")
 
     ax.set_ylim(0, 1.05)
@@ -70,8 +83,9 @@ def category_mastery(detail: dict) -> bytes:
     if not detail:
         fig, ax = plt.subplots(figsize=(6, 2.5), facecolor="#0f1117")
         ax.set_facecolor("#1a1d27")
-        ax.text(0.5, 0.5, "No data", transform=ax.transAxes,
-                ha="center", va="center", color="#8892a4")
+        ax.text(
+            0.5, 0.5, "No data", transform=ax.transAxes, ha="center", va="center", color="#8892a4"
+        )
         ax.set_axis_off()
         return _fig_to_png(fig)
 
@@ -89,16 +103,21 @@ def category_mastery(detail: dict) -> bytes:
 
     bars = ax.barh(categories, scores, color=colors, height=0.5)
     ax.set_xlim(0, 1.05)
-    ax.axvline(0.70, color="#4ade80", linewidth=1.2, linestyle="--",
-               alpha=0.7, label="70%")
+    ax.axvline(0.70, color="#4ade80", linewidth=1.2, linestyle="--", alpha=0.7, label="70%")
     ax.set_xlabel("Mastery", color="#8892a4", fontsize=10)
     ax.tick_params(colors="#8892a4", labelsize=9)
     for spine in ax.spines.values():
         spine.set_edgecolor("#2e3245")
 
     for bar, score in zip(bars, scores):
-        ax.text(min(score + 0.02, 0.98), bar.get_y() + bar.get_height() / 2,
-                f"{score:.0%}", va="center", color="#e2e8f0", fontsize=9)
+        ax.text(
+            min(score + 0.02, 0.98),
+            bar.get_y() + bar.get_height() / 2,
+            f"{score:.0%}",
+            va="center",
+            color="#e2e8f0",
+            fontsize=9,
+        )
 
     ax.set_title("Per-Category Mastery", color="#e2e8f0", fontsize=12, pad=10)
     ax.legend(fontsize=9, framealpha=0.2, labelcolor="#e2e8f0")
@@ -106,8 +125,9 @@ def category_mastery(detail: dict) -> bytes:
     return _fig_to_png(fig)
 
 
-def ablation_comparison(fsrs_log: list[dict], dkt_log: list[dict],
-                        pass_threshold: float = 0.70) -> bytes:
+def ablation_comparison(
+    fsrs_log: list[dict], dkt_log: list[dict], pass_threshold: float = 0.70
+) -> bytes:
     """Line chart comparing FSRS-only vs DKT-hybrid readiness curves."""
     fig, ax = plt.subplots(figsize=(8, 4), facecolor="#0f1117")
     ax.set_facecolor("#1a1d27")
@@ -122,8 +142,14 @@ def ablation_comparison(fsrs_log: list[dict], dkt_log: list[dict],
         dkt_scores = [entry["readiness"] for entry in dkt_log]
         ax.plot(dkt_steps, dkt_scores, color="#6c8ef5", linewidth=2, label="FSRS+DKT")
 
-    ax.axhline(pass_threshold, color="#4ade80", linewidth=1.2,
-               linestyle="--", alpha=0.7, label=f"Pass ({pass_threshold:.0%})")
+    ax.axhline(
+        pass_threshold,
+        color="#4ade80",
+        linewidth=1.2,
+        linestyle="--",
+        alpha=0.7,
+        label=f"Pass ({pass_threshold:.0%})",
+    )
 
     ax.set_xlim(left=0)
     ax.set_ylim(0, 1.05)
@@ -153,8 +179,16 @@ def predicted_vs_actual(sample_exams: list[dict]) -> bytes:
     ax.set_facecolor("#1a1d27")
 
     if not predicted_exams:
-        ax.text(0.5, 0.5, "No sample exam data yet", transform=ax.transAxes,
-                ha="center", va="center", color="#8892a4", fontsize=12)
+        ax.text(
+            0.5,
+            0.5,
+            "No sample exam data yet",
+            transform=ax.transAxes,
+            ha="center",
+            va="center",
+            color="#8892a4",
+            fontsize=12,
+        )
         ax.set_axis_off()
         return _fig_to_png(fig)
 

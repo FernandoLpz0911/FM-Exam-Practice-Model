@@ -30,6 +30,7 @@ def unlocked_concepts(concepts: list[Concept]) -> list[Concept]:
         concept.id: is_introduced(concept.id) for concept in concepts
     }
     return [
-        concept for concept in concepts
+        concept
+        for concept in concepts
         if all(introduced_by_id.get(prereq_id, False) for prereq_id in concept.prerequisites)
     ]

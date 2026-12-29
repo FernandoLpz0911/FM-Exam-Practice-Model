@@ -1,4 +1,5 @@
 """Tests for engine/scheduler/fsrs_core.py: pure FSRS math, no DB."""
+
 from __future__ import annotations
 
 import pytest
@@ -34,7 +35,7 @@ class TestRetrievability:
 
     def test_constants(self):
         # Verify mathematical relationship: R(S,S)=0.90
-        r = (1.0 + FACTOR * 1.0) ** DECAY   # t=S=1
+        r = (1.0 + FACTOR * 1.0) ** DECAY  # t=S=1
         assert r == pytest.approx(0.90, abs=1e-6)
 
 

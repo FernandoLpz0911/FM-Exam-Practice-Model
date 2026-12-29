@@ -1,4 +1,5 @@
 """FM misconception notes keyed by (kind, ask, distractor_index)."""
+
 from __future__ import annotations
 
 _notes: dict[tuple[str, str], list[str]] = {

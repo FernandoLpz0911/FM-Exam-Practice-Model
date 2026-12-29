@@ -1,4 +1,5 @@
 """Problem generation framework: dataclass, registry, and shared MC helpers."""
+
 from __future__ import annotations
 
 import secrets
@@ -25,7 +26,12 @@ class Problem:
 _generators: dict[str, Callable] = {}
 
 _COMPOUNDING_LABELS = {
-    1: "annually", 2: "semiannually", 4: "quarterly", 12: "monthly", 52: "weekly", 365: "daily",
+    1: "annually",
+    2: "semiannually",
+    4: "quarterly",
+    12: "monthly",
+    52: "weekly",
+    365: "daily",
 }
 
 
@@ -43,9 +49,11 @@ def ordinal(number: int) -> str:
 
 def register(kind: str) -> Callable:
     """Decorator that registers a generator function under the given kind key."""
+
     def decorator(fn: Callable) -> Callable:
         _generators[kind] = fn
         return fn
+
     return decorator
 
 
@@ -88,6 +96,7 @@ def make_mc_choices(
     `all_choices[i]` lookup below will raise IndexError, since `rng.permutation(4)`
     always yields indices 0-3 regardless of how many choices actually exist.
     """
+
     def format_choice(value: float) -> str:
         return f"{value:.{decimals}f}"
 

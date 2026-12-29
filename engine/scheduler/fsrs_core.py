@@ -4,6 +4,7 @@ Implements the forgetting curve and interval formula from the FSRS spec.
 The stability update functions are left to the `fsrs` library (py-fsrs),
 which this module cross-tests against in tests/test_phase2.py.
 """
+
 from __future__ import annotations
 
 DECAY: float = -0.5

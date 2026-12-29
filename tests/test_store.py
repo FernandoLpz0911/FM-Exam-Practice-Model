@@ -1,4 +1,5 @@
 """Tests for engine/scheduler/store.py: card state persistence."""
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -9,6 +10,7 @@ import pytest
 class TestGetOrCreate:
     def test_new_concept_returns_default(self, seeded_db):
         from engine.scheduler.store import get_or_create
+
         cs = get_or_create("tvm")
         assert cs.concept_id == "tvm"
         assert cs.reps == 0
@@ -18,6 +20,7 @@ class TestGetOrCreate:
 
     def test_existing_concept_loaded(self, seeded_db):
         from engine.scheduler.store import apply_rating, get_or_create, save
+
         cs = get_or_create("tvm")
         cs = apply_rating(cs, 3)
         save(cs)
@@ -30,12 +33,14 @@ class TestGetOrCreate:
 class TestApplyRating:
     def test_reps_incremented(self, seeded_db):
         from engine.scheduler.store import apply_rating, get_or_create
+
         cs = get_or_create("tvm")
         updated = apply_rating(cs, 3)
         assert updated.reps == 1
 
     def test_lapse_incremented_on_again(self, seeded_db):
         from engine.scheduler.store import apply_rating, get_or_create, save
+
         cs = get_or_create("tvm")
         # First do a Good rating to get into review state
         cs = apply_rating(cs, 4)
@@ -48,12 +53,14 @@ class TestApplyRating:
 
     def test_no_lapse_in_learning_state(self, seeded_db):
         from engine.scheduler.store import apply_rating, get_or_create
+
         cs = get_or_create("tvm")
         updated = apply_rating(cs, 1)
         assert updated.lapses == 0
 
     def test_due_date_set(self, seeded_db):
         from engine.scheduler.store import apply_rating, get_or_create
+
         cs = get_or_create("tvm")
         updated = apply_rating(cs, 3)
         assert updated.due is not None
@@ -62,6 +69,7 @@ class TestApplyRating:
         """First N reviews should be capped to ≤1 day, even on Easy."""
         from engine.config import EARLY_REINFORCEMENT_REPS
         from engine.scheduler.store import apply_rating, get_or_create
+
         cs = get_or_create("tvm")
         # Rating 4 = Easy: FSRS would normally schedule ~8+ days
         updated = apply_rating(cs, 4)
@@ -74,6 +82,7 @@ class TestApplyRating:
 
     def test_all_ratings_succeed(self, seeded_db):
         from engine.scheduler.store import apply_rating, get_or_create
+
         cs = get_or_create("tvm")
         for rating in (1, 2, 3, 4):
             updated = apply_rating(cs, rating)
@@ -85,6 +94,7 @@ class TestApplyRatingBranches:
         """When reps >= EARLY_REINFORCEMENT_REPS the cap is not applied (branch 70→77 False)."""
         from engine.config import EARLY_REINFORCEMENT_REPS
         from engine.scheduler.store import CardState, apply_rating
+
         cs = CardState(
             concept_id="tvm",
             reps=EARLY_REINFORCEMENT_REPS,  # e.g. 7; new_reps=8 -> no cap
@@ -122,6 +132,7 @@ class TestApplyRatingBranches:
 class TestSave:
     def test_save_and_reload(self, seeded_db):
         from engine.scheduler.store import apply_rating, get_or_create, save
+
         cs = get_or_create("tvm")
         cs = apply_rating(cs, 3)
         save(cs)
@@ -132,6 +143,7 @@ class TestSave:
 
     def test_upsert_overwrites(self, seeded_db):
         from engine.scheduler.store import apply_rating, get_or_create, save
+
         cs = get_or_create("tvm")
         cs = apply_rating(cs, 3)
         save(cs)

@@ -1,4 +1,5 @@
 """Tests for engine/generation/difficulty.py."""
+
 from __future__ import annotations
 
 import json

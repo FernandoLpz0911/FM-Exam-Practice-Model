@@ -1,4 +1,5 @@
 """Tests for engine/scheduler/policy.py: concept selection policy."""
+
 from __future__ import annotations
 
 import sqlite3
@@ -7,8 +8,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 
-def _set_card(db_path, concept_id, reps=0, state="learning", stability=None,
-              due_offset_days=None):
+def _set_card(db_path, concept_id, reps=0, state="learning", stability=None, due_offset_days=None):
     now = datetime.now(timezone.utc)
     due = None
     if due_offset_days is not None:
@@ -28,6 +28,7 @@ def _set_card(db_path, concept_id, reps=0, state="learning", stability=None,
 class TestNextConcept:
     def test_returns_frontier_concept_when_none_overdue(self, seeded_db):
         from engine.scheduler.policy import next_concept
+
         concept = next_concept()
         assert concept is not None
         # tvm has no prereqs and is highest tier (3)
@@ -35,25 +36,34 @@ class TestNextConcept:
 
     def test_unlocks_dependent_when_nothing_is_due(self, seeded_db):
         from engine.scheduler.policy import next_concept
+
         # Push both root concepts into future
         _set_card(seeded_db, "tvm", reps=1, state="review", stability=21.0, due_offset_days=7)
-        _set_card(seeded_db, "theory_only", reps=1, state="review", stability=21.0, due_offset_days=7)
+        _set_card(
+            seeded_db, "theory_only", reps=1, state="review", stability=21.0, due_offset_days=7
+        )
         concept = next_concept()
         assert concept is not None
         assert concept.id == "annuity"  # its prerequisite, tvm, has been reviewed
 
     def test_returns_overdue_concept(self, seeded_db):
         from engine.scheduler.policy import next_concept
+
         _set_card(seeded_db, "tvm", reps=1, state="review", stability=1.0, due_offset_days=-3)
-        _set_card(seeded_db, "theory_only", reps=1, state="review", stability=1.0, due_offset_days=7)
+        _set_card(
+            seeded_db, "theory_only", reps=1, state="review", stability=1.0, due_offset_days=7
+        )
         concept = next_concept()
         assert concept is not None
         assert concept.id == "tvm"
 
     def test_weakness_dict_influences_selection(self, seeded_db):
         from engine.scheduler.policy import next_concept
+
         _set_card(seeded_db, "tvm", reps=1, state="review", stability=1.0, due_offset_days=-1)
-        _set_card(seeded_db, "theory_only", reps=1, state="review", stability=1.0, due_offset_days=-1)
+        _set_card(
+            seeded_db, "theory_only", reps=1, state="review", stability=1.0, due_offset_days=-1
+        )
         # High weakness on theory_only, low on tvm
         weakness = {"tvm": 0.1, "theory_only": 0.9}
         concept = next_concept(weakness=weakness)
@@ -64,6 +74,7 @@ class TestNextConcept:
     def test_retry_queue_takes_priority(self, seeded_db):
         from engine.scheduler import retry
         from engine.scheduler.policy import next_concept
+
         retry.enqueue("tvm", "interest_tvm", "future_value")
         concept = next_concept()
         assert concept is not None
@@ -74,6 +85,7 @@ class TestNextConcept:
     def test_retry_entry_with_no_generator_falls_through(self, seeded_db):
         from engine.scheduler import retry
         from engine.scheduler.policy import next_concept
+
         # theory_only has no generator: retry entry should fall through
         retry.enqueue("theory_only", "k", "a")
         concept = next_concept()
@@ -85,6 +97,7 @@ class TestNextConcept:
     def test_retry_entry_unknown_concept_falls_through(self, seeded_db):
         from engine.scheduler import retry
         from engine.scheduler.policy import next_concept
+
         retry.enqueue("nonexistent_concept", "k", "a")
         concept = next_concept()
         # Falls through to normal scheduling; should still return a concept
@@ -95,6 +108,7 @@ class TestNextConceptEdgeCases:
     def test_returns_none_when_no_concepts_in_db(self, isolated_db):
         """Empty DB -> available=[] -> return None."""
         from engine.scheduler.policy import next_concept
+
         result = next_concept()
         assert result is None
 
@@ -143,8 +157,14 @@ class TestInternals:
 
         from engine.scheduler.policy import _urgency
         from engine.scheduler.store import CardState
-        cs = CardState(concept_id="tvm", stability=0.0, reps=1, state="review",
-                       due=datetime.now(timezone.utc) - timedelta(days=1))
+
+        cs = CardState(
+            concept_id="tvm",
+            stability=0.0,
+            reps=1,
+            state="review",
+            due=datetime.now(timezone.utc) - timedelta(days=1),
+        )
         assert _urgency(cs, datetime.now(timezone.utc)) == pytest.approx(1.0)
 
     def test_urgency_none_stability(self, seeded_db):
@@ -152,8 +172,14 @@ class TestInternals:
 
         from engine.scheduler.policy import _urgency
         from engine.scheduler.store import CardState
-        cs = CardState(concept_id="tvm", stability=None, reps=1, state="review",
-                       due=datetime.now(timezone.utc) - timedelta(days=1))
+
+        cs = CardState(
+            concept_id="tvm",
+            stability=None,
+            reps=1,
+            state="review",
+            due=datetime.now(timezone.utc) - timedelta(days=1),
+        )
         assert _urgency(cs, datetime.now(timezone.utc)) == pytest.approx(1.0)
 
     def test_warmth_multiplier_no_prereqs(self, seeded_db):
@@ -161,6 +187,7 @@ class TestInternals:
 
         from engine.db.dao import get_concept
         from engine.scheduler.policy import _warmth_multiplier
+
         concept = get_concept("tvm")  # tvm has no prereqs
         mult = _warmth_multiplier(concept, datetime.now(timezone.utc))
         assert mult == pytest.approx(1.0)
@@ -170,6 +197,7 @@ class TestInternals:
 
         from engine.db.dao import get_concept
         from engine.scheduler.policy import _warmth_multiplier
+
         # Make tvm recently reviewed
         _set_card(seeded_db, "tvm", reps=1, state="review", stability=5.0, due_offset_days=5)
         concept = get_concept("annuity")
@@ -182,6 +210,7 @@ class TestInternals:
 
         from engine.db.dao import get_concept
         from engine.scheduler.policy import _warmth_multiplier
+
         # Make tvm last reviewed 30 days ago (cold)
         old_review = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
         conn = sqlite3.connect(str(seeded_db))
