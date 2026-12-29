@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-import engine.generation  # noqa: F401 — registers all generator kinds
+import engine.generation  # noqa: F401  (registers all generator kinds)
 
 MINIMAL_CONCEPTS = [
     {
@@ -54,7 +54,7 @@ MINIMAL_CONCEPTS = [
         "name": "Theory card",
         "category": "interest",
         "exam_weight_tier": 1,
-        "summary": "No generator — pure theory",
+        "summary": "No generator; pure theory",
         "prerequisites": [],
         "generator": None,
     },

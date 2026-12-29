@@ -1,6 +1,6 @@
 """
 Compose full feedback from (problem_kind, ask, params, user_answer, is_correct).
-Returns {note, solution_steps} — note is None when the answer is correct.
+Returns {note, solution_steps}: note is None when the answer is correct.
 """
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ def compose_feedback(
     """Build feedback for one answered problem.
 
     Returns:
-        note           — misconception note (str) if wrong, else None
-        solution_steps — list of step strings (always present)
+        note: misconception note (str) if wrong, else None
+        solution_steps: list of step strings (always present)
     """
     solved = solve(kind, ask, params)
     note: str | None = None

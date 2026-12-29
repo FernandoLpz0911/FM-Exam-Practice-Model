@@ -1,4 +1,4 @@
-"""Tests for engine/scheduler/fsrs_core.py — pure FSRS math, no DB."""
+"""Tests for engine/scheduler/fsrs_core.py: pure FSRS math, no DB."""
 from __future__ import annotations
 
 import pytest
@@ -55,7 +55,7 @@ class TestIntervalForTarget:
         assert i2 > i1
 
     def test_default_target_is_point_nine(self):
-        # At target=0.90, R(interval, S)=0.90 → interval≈S (integer rounding)
+        # At target=0.90, R(interval, S)=0.90 -> interval≈S (integer rounding)
         for s in (7.0, 14.0, 21.0):
             interval = interval_for_target(s, 0.90)
             r = retrievability(float(interval), s)
@@ -63,7 +63,7 @@ class TestIntervalForTarget:
             assert abs(r - 0.90) < 0.05
 
     def test_custom_target_lower_gives_longer_interval(self):
-        # Lower retention target → wait longer before review
+        # Lower retention target -> wait longer before review
         i_strict = interval_for_target(10.0, 0.95)
         i_relaxed = interval_for_target(10.0, 0.70)
         assert i_relaxed > i_strict

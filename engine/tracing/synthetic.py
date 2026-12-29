@@ -1,4 +1,4 @@
-"""P5.7 — Generate synthetic interaction data to validate the DKT training pipeline.
+"""Generate synthetic interaction data to validate the DKT training pipeline.
 
 Simulates a student who starts weak and improves over time.  Writes directly
 to the interaction and session tables so `train.py` can run immediately.
@@ -36,7 +36,7 @@ def seed_synthetic(
 
     # Per-concept skill: starts at base_accuracy, improves independently each
     # time that concept is practiced (capped at 0.95 so no concept reaches a
-    # deterministic 100% — keeps the synthetic labels noisy like real data).
+    # deterministic 100%: keeps the synthetic labels noisy like real data).
     skill: dict[str, float] = {concept_id: base_accuracy for concept_id in concept_ids}
 
     total_interactions = 0
@@ -55,7 +55,7 @@ def seed_synthetic(
 
                 shown_at = _now_iso()
                 # problem_kind/params_json/correct_answer/user_answer are
-                # placeholders — DKT training only reads concept_id and
+                # placeholders: DKT training only reads concept_id and
                 # is_correct, so the synthetic rows don't need real problems.
                 conn.execute(
                     """

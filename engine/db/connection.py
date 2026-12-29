@@ -32,7 +32,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
 
     executescript() above runs schema.sql idempotently for new tables, but
     SQLite's CREATE TABLE IF NOT EXISTS won't add columns to an existing
-    table — so newly-added columns need an explicit ALTER TABLE here.
+    table, so newly-added columns need an explicit ALTER TABLE here.
     """
     existing_columns = {row[1] for row in conn.execute("PRAGMA table_info(concept)").fetchall()}
     if "theory_md" not in existing_columns:

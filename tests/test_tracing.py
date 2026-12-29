@@ -1,4 +1,4 @@
-"""Tests for engine/tracing/ — model, concept_index, dataset, synthetic, train, infer."""
+"""Tests for engine/tracing/: model, concept_index, dataset, synthetic, train, infer."""
 from __future__ import annotations
 
 import json
@@ -92,7 +92,7 @@ class TestEncodeSequence:
         seq = [(0, 1), (1, 0)]
         x, target, t_idx = encode_sequence(seq, M)
         assert x.shape == (1, 2 * M)
-        assert x[0, 0] == 1.0  # concept 0, correct → hot=0
+        assert x[0, 0] == 1.0  # concept 0, correct -> hot=0
         assert target[0] == 0.0  # next step is_correct=0
         assert t_idx[0] == 1     # next step concept=1
 
@@ -100,7 +100,7 @@ class TestEncodeSequence:
         M = 3
         seq = [(0, 0), (1, 1)]
         x, target, t_idx = encode_sequence(seq, M)
-        assert x[0, 3] == 1.0  # concept 0, incorrect → hot=0+M=3
+        assert x[0, 3] == 1.0  # concept 0, incorrect -> hot=0+M=3
         assert target[0] == 1.0
         assert t_idx[0] == 1
 

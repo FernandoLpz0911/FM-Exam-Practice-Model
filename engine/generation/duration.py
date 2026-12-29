@@ -8,7 +8,7 @@ from engine.generation.base import Problem, make_mc_choices, register
 
 def _bond_cashflows(face: float, coupon_rate: float, n: int,
                      redemption: float | None = None) -> list[tuple[int, float]]:
-    """[(t, cashflow)] — coupon at t=1..n, redemption at t=n."""
+    """[(t, cashflow)]: coupon at t=1..n, redemption at t=n."""
     redemption_value = redemption if redemption is not None else face
     coupon_payment = face * coupon_rate
     cashflows = [(t, coupon_payment) for t in range(1, n + 1)]
@@ -17,7 +17,7 @@ def _bond_cashflows(face: float, coupon_rate: float, n: int,
 
 
 def _macaulay_duration(cashflows: list[tuple[int, float]], yield_rate: float) -> float:
-    """D_mac = Σ t·PV(CF_t) / P — the cash-flow-weighted average time to receipt."""
+    """D_mac = Σ t·PV(CF_t) / P: the cash-flow-weighted average time to receipt."""
     discount_factor = 1 / (1 + yield_rate)
     price = sum(cf * discount_factor ** t for t, cf in cashflows)
     time_weighted_pv = sum(t * cf * discount_factor ** t for t, cf in cashflows)
@@ -49,7 +49,7 @@ def gen_macaulay_duration(ask: str, ranges: dict, seed: int) -> Problem:
 
     elif ask == "macaulay_perpetuity":
         # Closed form for a perpetuity-immediate: D_mac = (1+i)/i (derived by
-        # taking the limit of the level-annuity duration formula as n → ∞).
+        # taking the limit of the level-annuity duration formula as n -> ∞).
         perpetuity_duration = round((1 + yield_rate) / yield_rate, 4)
         answer = perpetuity_duration
         question_text = (
@@ -85,7 +85,7 @@ def gen_modified_duration(ask: str, ranges: dict, seed: int) -> Problem:
     n_years = int(rng.integers(*ranges["n_range"]))
     cashflows = _bond_cashflows(face, coupon_rate, n_years)
     macaulay_duration = _macaulay_duration(cashflows, yield_rate)
-    # Modified duration discounts Macaulay duration by one period of growth —
+    # Modified duration discounts Macaulay duration by one period of growth;
     # it measures price sensitivity directly (dP/di / -P), whereas Macaulay
     # duration measures the weighted-average timing of cash flows.
     modified_duration = round(macaulay_duration / (1 + yield_rate), 4)
@@ -149,7 +149,7 @@ def gen_convexity(ask: str, ranges: dict, seed: int) -> Problem:
     cashflows = _bond_cashflows(face, coupon_rate, n_years)
     discount_factor = 1 / (1 + yield_rate)
     price = sum(cf * discount_factor ** t for t, cf in cashflows)
-    # Convexity measures the curvature of the price/yield relationship —
+    # Convexity measures the curvature of the price/yield relationship;
     # the second derivative term that duration (a linear approximation) misses.
     convexity = sum(
         t * (t + 1) * cf * discount_factor ** t for t, cf in cashflows
@@ -251,7 +251,7 @@ def gen_immunization(ask: str, ranges: dict, seed: int) -> Problem:
         )
 
     elif ask == "full_immunization_weight":
-        # Solve w1*d1 + (1-w1)*d2 = target_duration for w1 — the classic
+        # Solve w1*d1 + (1-w1)*d2 = target_duration for w1; the classic
         # two-bond duration-matching setup from Redington immunization.
         target_duration = round(float(rng.uniform(4, 8)), 2)
         bond1_duration = round(float(rng.uniform(1, target_duration - 0.5)), 2)

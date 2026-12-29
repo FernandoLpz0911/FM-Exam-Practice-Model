@@ -1,7 +1,12 @@
 """Tests for engine/generation/difficulty.py."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from engine.generation.difficulty import ASK_DIFFICULTY, filter_asks, max_tier_for_reps
+
+SEED_PATH = Path(__file__).parents[1] / "data" / "concept_graph.seed.json"
 
 
 class TestMaxTierForReps:
@@ -26,19 +31,12 @@ class TestFilterAsks:
         assert "present_value" in result
 
     def test_tier2_ask_excluded_at_max_one(self):
-        # "interest_rate_solve" is tier 1 for interest_tvm — use a tier2 kind/ask
-        # "cdf_from_pdf" is tier 2 for density_basics
-        asks = ["normalize_constant", "prob_interval", "cdf_from_pdf"]
-        result = filter_asks("density_basics", asks, max_tier=1)
-        assert "normalize_constant" in result
-        assert "prob_interval" in result
-        assert "cdf_from_pdf" not in result
+        asks = ["future_value", "present_value", "interest_rate_solve"]
+        assert filter_asks("interest_tvm", asks, max_tier=1) == ["future_value", "present_value"]
 
     def test_fallback_to_full_list_when_none_qualify(self):
-        # Ask list with only tier-3 items at max_tier=1 → falls back to full list
-        asks = ["memoryless"]   # exponential:memoryless is tier 3
-        result = filter_asks("exponential", asks, max_tier=1)
-        assert result == asks  # full fallback
+        asks = ["pv_geometric"]
+        assert filter_asks("annuity_varying", asks, max_tier=1) == asks
 
     def test_unknown_kind_defaults_to_tier_two(self):
         asks = ["some_ask"]
@@ -48,16 +46,17 @@ class TestFilterAsks:
     def test_unknown_kind_excluded_at_max_one(self):
         asks = ["some_ask"]
         result = filter_asks("totally_unknown_kind", asks, max_tier=1)
-        # Default tier=2 > max_tier=1 → none qualify → fallback to full list
         assert result == asks
 
     def test_all_tiers_available_at_max_three(self):
-        asks = ["normalize_constant", "cdf_from_pdf"]  # tier 1 and 2
-        result = filter_asks("density_basics", asks, max_tier=3)
-        assert set(result) == {"normalize_constant", "cdf_from_pdf"}
+        asks = ["pv_annuity_imm", "payment_from_pv", "n_from_pv_imm"]
+        assert filter_asks("annuity_immediate", asks, max_tier=3) == asks
 
-    def test_ask_difficulty_populated(self):
-        assert len(ASK_DIFFICULTY) > 0
-        # Dict contains Exam P entries (FM generators default to tier 2 when absent)
-        assert ("exponential", "memoryless") in ASK_DIFFICULTY
-        assert ASK_DIFFICULTY[("exponential", "memoryless")] == 3
+    def test_table_lists_exactly_the_shipped_questions(self):
+        nodes = json.loads(SEED_PATH.read_text(encoding="utf-8"))["nodes"]
+        shipped = {
+            (node["generator"]["kind"], ask)
+            for node in nodes
+            for ask in node["generator"]["params"]["ask"]
+        }
+        assert set(ASK_DIFFICULTY) == shipped

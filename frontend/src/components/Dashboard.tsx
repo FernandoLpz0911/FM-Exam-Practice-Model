@@ -11,7 +11,7 @@ function stateTag(state: string) {
   return <span className={cls}>{state}</span>
 }
 
-/** Bar capped at 30 days — FSRS stability beyond 30d gets no visual distinction. */
+/** Bar capped at 30 days: FSRS stability beyond 30d gets no visual distinction. */
 function stabilityBar(stability: number | null) {
   if (stability === null) return <span className="db-bar-empty">—</span>
   const pct = Math.min(100, (stability / 30) * 100)
@@ -202,7 +202,7 @@ export default function Dashboard() {
             className="db-input"
             type="number"
             min="0" max="1" step="0.01"
-            placeholder="Score (0–1, e.g. 0.72)"
+            placeholder="Score (0-1, e.g. 0.72)"
             value={examScore}
             onChange={(e) => setExamScore(e.target.value)}
           />

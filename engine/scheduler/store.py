@@ -69,7 +69,7 @@ def apply_rating(card_state: CardState, rating: int) -> CardState:
     # 8+ days, which is too sparse for procedural math skill formation.
     if new_reps < EARLY_REINFORCEMENT_REPS and due is not None:
         cap = datetime.now(timezone.utc) + timedelta(days=1)
-        # `due` (from py-fsrs) and `cap` must both be naive or both be aware —
+        # `due` (from py-fsrs) and `cap` must both be naive or both be aware;
         # comparing them mixed raises TypeError, so match cap's awareness to
         # whatever py-fsrs gave us for `due` rather than forcing one or the other.
         if due.tzinfo is None:

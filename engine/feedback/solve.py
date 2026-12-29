@@ -1,7 +1,7 @@
 """
-Worked-solution generator — same math as generators, step-by-step solutions.
+Worked-solution generator: same math as generators, step-by-step solutions.
 
-Entry point: solve(kind, ask, params) → Solved
+Entry point: solve(kind, ask, params) -> Solved
 Each solver mirrors its gen_* counterpart's arithmetic exactly.
 Param keys must match what the generator stores in Problem.params.
 """
@@ -76,7 +76,7 @@ def _s_interest_tvm(ask: str, params: dict) -> Solved:
         rate_answer = round(growth_ratio ** (1 / n_years) - 1, 6)
         nth_root = round(growth_ratio ** (1 / n_years), 6)
         return Solved(rate_answer, [
-            f"FV = PV·(1+i)^n  ⟹  (1+i)^n = FV/PV = {future_value}/{present_value} "
+            f"FV = PV·(1+i)^n  =>  (1+i)^n = FV/PV = {future_value}/{present_value} "
             f"= {growth_ratio}",
             f"1+i = (FV/PV)^(1/n) = {growth_ratio}^(1/{n_years}) = {nth_root}",
             f"i = {nth_root} - 1 = {rate_answer}",
@@ -88,7 +88,7 @@ def _s_interest_tvm(ask: str, params: dict) -> Solved:
             math.log(future_value / present_value) / math.log(1 + annual_rate), 4
         )
         return Solved(n_years, [
-            "FV = PV·(1+i)^n  ⟹  n = ln(FV/PV) / ln(1+i)",
+            "FV = PV·(1+i)^n  =>  n = ln(FV/PV) / ln(1+i)",
             f"n = ln({future_value}/{present_value}) / ln(1+{annual_rate})",
             f"  = {round(math.log(future_value/present_value),6)} / "
             f"{round(math.log(1+annual_rate),6)}",
@@ -134,7 +134,7 @@ def _s_interest_nominal(ask: str, params: dict) -> Solved:
 
     if ask == "equivalent_rate":
         # Bridge through the effective annual rate rather than scaling the
-        # nominal rate by the frequency ratio directly — that shortcut is the
+        # nominal rate by the frequency ratio directly; that shortcut is the
         # exact misconception this ask variant is meant to surface.
         old_freq = params["m_old"]
         new_freq = params["m_new"]
@@ -143,9 +143,9 @@ def _s_interest_nominal(ask: str, params: dict) -> Solved:
             new_freq * ((1 + effective_annual_rate) ** (1 / new_freq) - 1), 6
         )
         return Solved(new_nominal_rate, [
-            f"Step 1 — convert i^({old_freq})={old_nominal_rate} to effective: "
+            f"Step 1: convert i^({old_freq})={old_nominal_rate} to effective: "
             f"{effective_annual_rate}",
-            f"Step 2 — convert effective to i^({new_freq}): "
+            f"Step 2: convert effective to i^({new_freq}): "
             f"{new_freq}·[(1+{effective_annual_rate})^(1/{new_freq})-1] = {new_nominal_rate}",
         ], {"i_eff": effective_annual_rate})
 
@@ -254,7 +254,7 @@ def _s_annuity_immediate(ask: str, params: dict) -> Solved:
         loan_amount = params["loan"]
         payment_answer = round(loan_amount / pv_factor, 2)
         return Solved(payment_answer, [
-            f"PV = PMT · a_{n_years}|  ⟹  PMT = PV / a_{n_years}|",
+            f"PV = PMT · a_{n_years}|  =>  PMT = PV / a_{n_years}|",
             f"PV = {loan_amount},  a_{n_years}| = {pv_factor}",
             f"PMT = {loan_amount} / {pv_factor} = {payment_answer}",
         ], {"a_n": pv_factor})
@@ -265,9 +265,9 @@ def _s_annuity_immediate(ask: str, params: dict) -> Solved:
         remaining_factor = 1 - loan_amount * annual_rate / payment
         years_answer = round(-math.log(remaining_factor) / math.log(1 + annual_rate), 4)
         return Solved(n_years, [
-            f"PV = PMT · a_n|  ⟹  a_n| = PV/PMT = {loan_amount}/{payment} "
+            f"PV = PMT · a_n|  =>  a_n| = PV/PMT = {loan_amount}/{payment} "
             f"= {round(loan_amount/payment,6)}",
-            f"(1 - v^n)/i = {round(loan_amount/payment,6)}  ⟹  "
+            f"(1 - v^n)/i = {round(loan_amount/payment,6)}  =>  "
             f"v^n = 1 - {round(loan_amount/payment,6)}·{annual_rate} = {round(remaining_factor,6)}",
             f"n = -ln({round(remaining_factor,6)}) / ln(1+{annual_rate}) = {years_answer}",
         ], {"target_a_n": round(loan_amount / payment, 6)})
@@ -307,7 +307,7 @@ def _s_annuity_due(ask: str, params: dict) -> Solved:
         present_value = params["pv"]
         payment_answer = round(present_value / pv_factor_due, 2)
         return Solved(payment_answer, [
-            f"PV = PMT · ä_{n_years}|  ⟹  PMT = PV / ä_{n_years}|",
+            f"PV = PMT · ä_{n_years}|  =>  PMT = PV / ä_{n_years}|",
             f"PV = {present_value},  ä_{n_years}| = {pv_factor_due}",
             f"PMT = {present_value} / {pv_factor_due} = {payment_answer}",
         ], {"a_due": pv_factor_due})
@@ -340,7 +340,7 @@ def _s_perpetuity(ask: str, params: dict) -> Solved:
         present_value = params["pv"]
         payment_answer = round(present_value * annual_rate, 2)
         return Solved(payment_answer, [
-            "PV = PMT/i  ⟹  PMT = PV·i",
+            "PV = PMT/i  =>  PMT = PV·i",
             f"PMT = {present_value} × {annual_rate} = {payment_answer}",
         ], {})
 
@@ -428,7 +428,7 @@ def _s_annuity_varying(ask: str, params: dict) -> Solved:
     if ask == "pv_geometric":
         growth_rate = params.get("g", 0.03)
         # A geometric annuity at rate i with growth g is equivalent to a level
-        # annuity at the adjusted rate j = (i-g)/(1+g) — but j is undefined
+        # annuity at the adjusted rate j = (i-g)/(1+g), but j is undefined
         # (division by zero in a_n|_j) when i == g, hence the separate branch.
         equivalent_rate = round((annual_rate - growth_rate) / (1 + growth_rate), 6)
         if abs(annual_rate - growth_rate) < 1e-9:
@@ -980,7 +980,7 @@ def _s_put_call_parity(ask: str, params: dict) -> Solved:
 
     if ask == "find_put_from_call":
         return Solved(put_price, [
-            "Put-call parity: C + PV(K) = P + S₀  ⟹  P = C + PV(K) - S₀",
+            "Put-call parity: C + PV(K) = P + S₀  =>  P = C + PV(K) - S₀",
             f"PV(K) = {strike_price}/(1+{risk_free_rate})^{maturity_years} = {strike_pv}",
             f"P = {call_price} + {strike_pv} - {spot_price} = {put_price}",
         ], {"pv_K": strike_pv})

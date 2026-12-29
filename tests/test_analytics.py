@@ -17,7 +17,7 @@ class TestFsrsPCorrect:
 
     def test_cold_start_returns_prior(self, seeded_db):
         from engine.analytics.readiness import _fsrs_p_correct
-        # No card state → reps=0 → cold-start prior 0.3
+        # No card state -> reps=0 -> cold-start prior 0.3
         p = _fsrs_p_correct("tvm")
         assert p == pytest.approx(0.3)
 
@@ -100,7 +100,7 @@ class TestComputeReadiness:
         from engine.analytics.readiness import compute_readiness
         from engine.db.dao import Concept
         concepts = _make_concepts(seeded_db)
-        # Add a concept with unknown category (weight=0 → skipped)
+        # Add a concept with unknown category (weight=0 -> skipped)
         fake = Concept(
             id="fake", name="Fake", category="unknown_cat",
             exam_weight_tier=2, summary=None, generator=None, prerequisites=[]
@@ -117,7 +117,7 @@ class TestComputeReadiness:
             exam_weight_tier=0, summary=None, generator=None, prerequisites=[]
         )
         score, detail = compute_readiness([zero_tier], {"z1": 0.5})
-        # interest has band_weight but all tiers are 0 → skipped → score=0 or no detail for interest
+        # interest has band_weight but all tiers are 0 -> skipped -> score=0 or no detail for interest
         assert score == pytest.approx(0.0) or "interest" not in detail
 
 

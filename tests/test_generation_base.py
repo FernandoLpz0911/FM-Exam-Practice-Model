@@ -1,10 +1,10 @@
-"""Tests for engine/generation/base.py — generator framework."""
+"""Tests for engine/generation/base.py: generator framework."""
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-import engine.generation  # noqa: F401 — ensures all kinds are registered
+import engine.generation  # noqa: F401  (ensures all kinds are registered)
 from engine.generation.base import (
     Problem,
     generate,
@@ -76,7 +76,7 @@ class TestMakeMcChoices:
         assert len(choices) == len(set(choices))
 
     def test_fallback_perturbation_when_fewer_than_three_wrongs(self):
-        # Only 1 wrong provided → fallback to random perturbation
+        # Only 1 wrong provided -> fallback to random perturbation
         choices = make_mc_choices(100.0, [90.0], self._rng())
         assert len(choices) == 4
         assert f"{100.0:.4f}" in choices
@@ -98,7 +98,7 @@ class TestMakeMcChoices:
         assert len(choices) == 4
 
     def test_small_correct_answer_perturbation(self):
-        # Very small value — scale = max(abs(correct), 0.01) = 0.01
+        # Very small value: scale = max(abs(correct), 0.01) = 0.01
         choices = make_mc_choices(0.001, [], self._rng())
         assert len(choices) == 4
 
@@ -106,16 +106,12 @@ class TestMakeMcChoices:
         choices = make_mc_choices(42.0, [10.0, 20.0, 30.0], self._rng())
         assert all(isinstance(c, str) for c in choices)
 
-    def test_perturbation_collision_triggers_false_branch(self):
-        """While-loop if-condition False branch (line 85→87): duplicate perturbed value."""
+    def test_repeated_perturbation_is_skipped(self):
+        """A perturbed value that repeats an existing choice is drawn again."""
         from unittest.mock import MagicMock
 
         rng = MagicMock()
-        # wrongs=[0.005] → candidates=["0.0050"] (len=1); while loop runs.
-        # 1st perturbation: u=0.5 → perturbed=0.005 → s="0.0050" already in candidates
-        #   → condition False → branch 85→87 taken
-        # 2nd perturbation: u=-0.3 → perturbed=-0.003 → new → candidates has 2
-        # 3rd perturbation: u=0.2  → perturbed=0.002  → new → candidates has 3 → exit
+        # The scale is 0.01, so 0.5 gives 0.0050 again and is rejected.
         rng.uniform.side_effect = [0.5, -0.3, 0.2]
         rng.permutation.return_value = np.array([0, 1, 2, 3])
         choices = make_mc_choices(0.0, [0.005], rng)

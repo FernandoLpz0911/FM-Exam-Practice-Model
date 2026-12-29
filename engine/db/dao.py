@@ -1,4 +1,4 @@
-"""Data-access layer — all SQLite reads/writes go through here."""
+"""Data-access layer: all SQLite reads/writes go through here."""
 from __future__ import annotations
 
 import json

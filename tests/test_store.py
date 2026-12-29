@@ -1,4 +1,4 @@
-"""Tests for engine/scheduler/store.py — card state persistence."""
+"""Tests for engine/scheduler/store.py: card state persistence."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -63,7 +63,7 @@ class TestApplyRating:
         from engine.config import EARLY_REINFORCEMENT_REPS
         from engine.scheduler.store import apply_rating, get_or_create
         cs = get_or_create("tvm")
-        # Rating 4 = Easy — FSRS would normally schedule ~8+ days
+        # Rating 4 = Easy: FSRS would normally schedule ~8+ days
         updated = apply_rating(cs, 4)
         if updated.reps < EARLY_REINFORCEMENT_REPS and updated.due is not None:
             due = updated.due
@@ -87,7 +87,7 @@ class TestApplyRatingBranches:
         from engine.scheduler.store import CardState, apply_rating
         cs = CardState(
             concept_id="tvm",
-            reps=EARLY_REINFORCEMENT_REPS,  # e.g. 7; new_reps=8 → no cap
+            reps=EARLY_REINFORCEMENT_REPS,  # e.g. 7; new_reps=8 -> no cap
             stability=10.0,
             difficulty=3.0,
             state="review",
@@ -96,14 +96,14 @@ class TestApplyRatingBranches:
         assert updated.reps == EARLY_REINFORCEMENT_REPS + 1
 
     def test_naive_due_datetime_handled(self, seeded_db):
-        """When FSRS returns a naive due date, cap is also made naive (line 73)."""
+        """When FSRS returns a naive due date, cap is also made naive."""
         from datetime import datetime, timedelta
         from unittest.mock import MagicMock, patch
 
         from engine.scheduler.store import apply_rating, get_or_create
 
         mock_card = MagicMock()
-        # Naive datetime (no tzinfo) far in future → triggers cap creation at line 73
+        # Naive datetime (no tzinfo) far in future -> triggers cap creation
         mock_card.due = datetime.now() + timedelta(days=30)
         mock_card.stability = 5.0
         mock_card.difficulty = 3.0

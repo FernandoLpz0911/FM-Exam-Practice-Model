@@ -1,4 +1,4 @@
-"""Stable concept_id → integer mapping required by the DKT model.
+"""Stable concept_id -> integer mapping required by the DKT model.
 
 The index is written once on first seed and must not change while a trained
 checkpoint exists, because the model's input/output dimensions are fixed to M.
@@ -10,9 +10,9 @@ INDEX_PATH = Path(__file__).parent / "concept_index.json"
 
 
 def build_and_save(concept_ids: list[str]) -> dict[str, int]:
-    """Build a stable concept_id → integer index sorted by concept_id.
+    """Build a stable concept_id -> integer index sorted by concept_id.
 
-    Written once on first seed. Subsequent calls verify the IDs match — raises
+    Written once on first seed. Subsequent calls verify the IDs match; raises
     if they have changed, because reindexing invalidates any trained DKT checkpoint.
     """
     if INDEX_PATH.exists():
@@ -31,7 +31,7 @@ def build_and_save(concept_ids: list[str]) -> dict[str, int]:
 
 
 def load() -> dict[str, int]:
-    """Return the saved concept_id → integer index from disk."""
+    """Return the saved concept_id -> integer index from disk."""
     if not INDEX_PATH.exists():
         raise FileNotFoundError(
             "concept_index.json not found. Run `make seed` to generate it."

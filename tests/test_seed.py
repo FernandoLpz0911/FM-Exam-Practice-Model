@@ -1,4 +1,4 @@
-"""Tests for engine/db/seed.py — concept graph loading."""
+"""Tests for engine/db/seed.py: concept graph loading."""
 from __future__ import annotations
 
 import json
@@ -75,7 +75,7 @@ class TestAssertNoCycles:
 
     def test_already_visited_not_re_explored(self):
         from engine.db.seed import _assert_no_cycles
-        # Diamond dependency — a -> b, a -> c, b -> d, c -> d
+        # Diamond dependency: a -> b, a -> c, b -> d, c -> d
         nodes = [
             {"id": "a", "prerequisites": ["b", "c"]},
             {"id": "b", "prerequisites": ["d"]},
