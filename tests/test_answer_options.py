@@ -9,9 +9,7 @@ import pytest
 from engine.generation.base import answer_key, generate, make_mc_choices
 from engine.main import _grade_answer
 
-GRAPH = json.loads(
-    (Path(__file__).parent.parent / "data" / "concept_graph.seed.json").read_text()
-)
+GRAPH = json.loads((Path(__file__).parent.parent / "data" / "concept_graph.seed.json").read_text())
 QUESTIONS = [
     (node["generator"], ask)
     for node in GRAPH["nodes"]

@@ -89,6 +89,7 @@ def make_mc_choices(
     at least 3 units apart in the last decimal, so rounding a step early cannot land on a
     different option.
     """
+
     def fmt(x: float) -> str:
         return f"{x:.{decimals}f}"
 
