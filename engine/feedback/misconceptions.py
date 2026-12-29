@@ -4,7 +4,7 @@ from __future__ import annotations
 _notes: dict[tuple[str, str], list[str]] = {
     ("interest_tvm", "future_value"): [
         "Used simple interest (PV·(1+i·n)) instead of compound: (1+i)^n.",
-        "Forgot to raise the whole factor to the power n — check order of operations.",
+        "Forgot to raise the whole factor to the power n; check order of operations.",
         "Divided instead of multiplied by the accumulation factor.",
     ],
     ("interest_tvm", "present_value"): [
@@ -17,15 +17,15 @@ _notes: dict[tuple[str, str], list[str]] = {
         "Forgot to subtract 1 after taking the nth root.",
     ],
     ("interest_tvm", "periods_solve"): [
-        "Used simple interest formula n=(FV-PV)/(PV·i) — correct only for simple interest.",
+        "Used simple interest formula n=(FV-PV)/(PV·i): correct only for simple interest.",
         "Applied ln to wrong ratio: used PV/FV instead of FV/PV.",
     ],
     ("interest_nominal", "nominal_to_effective"): [
-        "Added i^(m) directly to effective rate without converting — ignores compounding.",
+        "Added i^(m) directly to effective rate without converting; ignores compounding.",
         "Divided effective by m instead of converting via (1+i/m)^m.",
     ],
     ("interest_nominal", "effective_to_nominal"): [
-        "Multiplied effective rate by m — ignores compounding within the year.",
+        "Multiplied effective rate by m: ignores compounding within the year.",
     ],
     ("interest_force", "force_from_rate"): [
         "Used δ = i/(1+i) (discount rate formula) instead of δ = ln(1+i).",
@@ -37,12 +37,12 @@ _notes: dict[tuple[str, str], list[str]] = {
         "Confused discount rate with interest rate: wrote d = i instead of d = i/(1+i).",
     ],
     ("annuity_immediate", "pv_annuity_imm"): [
-        "Used annuity-due factor (1+i)·a_n| — annuity-immediate has payments at END of period.",
+        "Used annuity-due factor (1+i)·a_n|: annuity-immediate has payments at END of period.",
         "Forgot to divide by i in the factor formula.",
         "Used (1+i)^n in numerator instead of denominator.",
     ],
     ("annuity_due", "pv_annuity_due"): [
-        "Used annuity-immediate factor a_n| — annuity-due shifts payments one period earlier.",
+        "Used annuity-immediate factor a_n|: annuity-due shifts payments one period earlier.",
     ],
     ("perpetuity", "pv_perp_imm"): [
         "Used PMT·(1+i)/i (perpetuity-due formula) instead of PMT/i.",
@@ -51,7 +51,7 @@ _notes: dict[tuple[str, str], list[str]] = {
         "Used PMT/i (perpetuity-immediate) instead of PMT·(1+i)/i.",
     ],
     ("deferred_annuity", "pv_deferred_imm"): [
-        "Forgot to discount back the m deferral periods — omitted v^m factor.",
+        "Forgot to discount back the m deferral periods; omitted v^m factor.",
         "Added deferral and annuity periods: used a_{m+n}| instead of v^m·a_n|.",
     ],
     ("loan_amort", "payment_amount"): [
@@ -81,7 +81,7 @@ _notes: dict[tuple[str, str], list[str]] = {
         "Used amortization PMT instead of interest + sinking fund components.",
     ],
     ("bond_price", "price_from_yield"): [
-        "Forgot the redemption term C·v^n — only computed Fr·a_n|.",
+        "Forgot the redemption term C·v^n, only computed Fr·a_n|.",
         "Used simple interest instead of compound: Fr·n·v instead of Fr·a_n|.",
     ],
     ("bond_price", "current_yield"): [
@@ -102,7 +102,7 @@ _notes: dict[tuple[str, str], list[str]] = {
     ],
     ("macaulay_duration", "macaulay_duration_bond"): [
         "Forgot to divide by price P: computed Σ t·PV(CF_t) without normalizing.",
-        "Confused with modified duration — those differ by a (1+i) factor.",
+        "Confused with modified duration: those differ by a (1+i) factor.",
     ],
     ("modified_duration", "modified_duration_from_mac"): [
         "Multiplied D_mac by (1+i) instead of dividing: D_mod = D_mac/(1+i).",
@@ -116,7 +116,7 @@ _notes: dict[tuple[str, str], list[str]] = {
         "Only used first-order (duration) approximation.",
     ],
     ("immunization", "full_immunization_weight"): [
-        "Used w₁ = (H-d₁)/(d₂-d₁) instead of (d₂-H)/(d₂-d₁) — wrong weight assignment.",
+        "Used w₁ = (H-d₁)/(d₂-d₁) instead of (d₂-H)/(d₂-d₁); wrong weight assignment.",
     ],
     ("spot_forward_rates", "implied_forward_rate"): [
         "Used simple arithmetic: f₁,₂ = 2·s₂ - s₁ instead of the compound formula.",
@@ -125,14 +125,14 @@ _notes: dict[tuple[str, str], list[str]] = {
         "Used simple interest: F = S₀·(1+r·T) instead of compound F = S₀·(1+r)^T.",
     ],
     ("option_payoff", "call_payoff"): [
-        "Included the premium in payoff — payoff is pre-cost; profit deducts the premium.",
+        "Included the premium in payoff: payoff is pre-cost; profit deducts the premium.",
         "Used put formula max(K-ST,0) instead of call max(ST-K,0).",
     ],
     ("option_payoff", "put_payoff"): [
         "Used call formula max(ST-K,0) instead of put max(K-ST,0).",
     ],
     ("put_call_parity", "find_put_from_call"): [
-        "Used K instead of PV(K) = K/(1+r)^T — forgot time-value of strike.",
+        "Used K instead of PV(K) = K/(1+r)^T; forgot time-value of strike.",
         "Rearranged parity incorrectly: P = C - S₀ + PV(K) is correct; check signs.",
     ],
     ("swap_rate", "fixed_swap_rate"): [
@@ -151,5 +151,5 @@ def get_notes(kind: str, ask: str, distractor_index: int) -> str:
     # Notes aren't written one-per-distractor-slot (make_mc_choices can
     # generate more wrong answers than a kind/ask has documented
     # misconceptions for), so wrap around with modulo instead of indexing
-    # directly — this never raises even if distractor_index is out of range.
+    # directly: this never raises even if distractor_index is out of range.
     return notes[distractor_index % len(notes)]

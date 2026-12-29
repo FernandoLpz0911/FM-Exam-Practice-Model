@@ -126,7 +126,7 @@ def gen_interest_nominal(ask: str, ranges: dict, seed: int) -> Problem:
 
     elif ask == "equivalent_rate":
         # Two nominal rates are "equivalent" when they compound to the same
-        # effective annual rate — convert old→effective→new rather than
+        # effective annual rate: convert old->effective->new rather than
         # scaling the nominal rate directly (that's the misconception this
         # ask variant is designed to catch).
         new_compounding_freq = int(

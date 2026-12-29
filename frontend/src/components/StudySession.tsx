@@ -24,7 +24,7 @@ function renderMath(text: string): string {
 }
 
 /**
- * Hand-rolled Markdown → HTML converter. A dedicated lib is avoided so KaTeX
+ * Hand-rolled Markdown -> HTML converter. A dedicated lib is avoided so KaTeX
  * can run on each cell/line before the HTML is assembled.
  */
 function renderTheory(md: string): string {
@@ -135,7 +135,7 @@ export default function StudySession() {
         setProblem(next)
         shownAt.current = Date.now()
         if (next.is_new_concept && next.concept_id) {
-          // Fetch theory non-blocking — cold_attempt shows the problem first
+          // Fetch theory non-blocking: cold_attempt shows the problem first
           api.getConcept(next.concept_id)
             .then(concept => setTheoryMd(concept.theory_md ?? null))
             .catch(() => {})
@@ -199,7 +199,7 @@ export default function StudySession() {
         // non-fatal: still show theory even if POST fails
       }
     } else {
-      // skipped — fetch full solution without grading
+      // skipped: fetch full solution without grading
       try {
         const sol = await api.getSolution(problem.item_id)
         setColdSolutionSteps(sol.steps)
@@ -297,7 +297,7 @@ export default function StudySession() {
     return (
       <div className="ss-wrap">
         <div className="ss-cold-banner">
-          <div className="ss-cold-label">Cold attempt — new concept</div>
+          <div className="ss-cold-label">New concept</div>
           <h2 className="ss-cold-title">{problem?.concept_name}</h2>
           <p className="ss-cold-sub">Try the problem before seeing the theory. Doesn't count yet.</p>
         </div>
@@ -336,8 +336,8 @@ export default function StudySession() {
           {coldFeedback
             ? <p className={`ss-intro-sub ${gotItRight ? 'ss-intro-correct' : 'ss-intro-wrong'}`}>
                 {gotItRight
-                  ? `✓ Correct on first try — answer: ${coldFeedback.correct_answer}`
-                  : `✗ Wrong — correct answer: ${coldFeedback.correct_answer}`}
+                  ? `✓ Correct on first try. Answer: ${coldFeedback.correct_answer}`
+                  : `✗ Wrong. Correct answer: ${coldFeedback.correct_answer}`}
               </p>
             : <p className="ss-intro-sub">Read through the material below, then start practicing.</p>
           }
@@ -345,7 +345,7 @@ export default function StudySession() {
         {theoryMd
           ? <details className="ss-intro-theory-details" open={!gotItRight}>
               <summary className="ss-intro-theory-summary">
-                {gotItRight ? '📖 Theory (you got it — optional review)' : '📖 Theory — review before practicing'}
+                {gotItRight ? 'Theory (you got it, optional review)' : 'Theory (review before practicing)'}
               </summary>
               <div dangerouslySetInnerHTML={{ __html: renderTheory(theoryMd) }} />
             </details>
@@ -354,7 +354,7 @@ export default function StudySession() {
         {coldSolutionSteps.length > 0 && (
           <details className="ss-solution" open={!gotItRight}>
             <summary>
-              Worked solution{coldCorrectAnswer ? ` — answer: ${coldCorrectAnswer}` : ''} ({coldSolutionSteps.length} steps)
+              Worked solution{coldCorrectAnswer ? `, answer: ${coldCorrectAnswer}` : ''} ({coldSolutionSteps.length} steps)
             </summary>
             <div className="ss-solution-question">{problem?.statement}</div>
             <ol className="ss-steps">
@@ -410,7 +410,7 @@ export default function StudySession() {
         )}
       </div>
 
-      {/* Theory accordion — open first time, collapsed on repeat visits */}
+      {/* Theory accordion: open first time, collapsed on repeat visits */}
       {theoryMd && (
         <details
           className="ss-theory"
@@ -422,7 +422,7 @@ export default function StudySession() {
           }}
         >
           <summary className="ss-theory-summary">
-            📖 Learn: {problem.concept_name}
+            Learn: {problem.concept_name}
           </summary>
           <div
             className="ss-theory-body"
@@ -447,7 +447,7 @@ export default function StudySession() {
           ))}
         </div>
       ) : (
-        <p className="ss-hint">No choices — review concept, then continue.</p>
+        <p className="ss-hint">Review this concept, then continue.</p>
       )}
 
       {phase === 'question' && hintSteps.length > 0 && hintsShown > 0 && (
@@ -485,11 +485,11 @@ export default function StudySession() {
         <div className="ss-feedback">
           <div className={`ss-verdict ${feedback.is_correct ? 'correct' : feedback.is_correct === false ? 'wrong' : 'neutral'}`}>
             {feedback.is_correct === true && '✓ Correct'}
-            {feedback.is_correct === false && `✗ Wrong — answer: ${correct}`}
-            {feedback.is_correct === null && `Reviewed — answer: ${correct}`}
+            {feedback.is_correct === false && `✗ Wrong. Answer: ${correct}`}
+            {feedback.is_correct === null && `Reviewed. Answer: ${correct}`}
           </div>
           <div className={timeTakenCls}>
-            ⏱ {timeTakenStr}{timeTakenS > 360 ? ' — over 6 min exam target' : timeTakenS > 180 ? ' — approaching limit' : ''}
+            {timeTakenStr}{timeTakenS > 360 ? ' (over the 6 minute exam target)' : timeTakenS > 180 ? ' (approaching the limit)' : ''}
           </div>
 
           {feedback.note && (

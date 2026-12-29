@@ -1,4 +1,4 @@
-"""FastAPI application — HTTP entry point for the FM Exam engine.
+"""FastAPI application: HTTP entry point for the FM Exam engine.
 
 Mirrors the P engine structure. Runs on port 8001 to avoid conflict with
 the P engine (port 8000). Categories: interest, annuity, loan, bond, duration, derivatives.
@@ -146,7 +146,7 @@ def get_next(session_id: int) -> NextOut:
         history = dao.get_interaction_history()
         dkt_predictions = dkt_infer.predict(history)
         if dkt_predictions:
-            # Invert P(correct) so higher weakness → concept needs more practice.
+            # Invert P(correct) so higher weakness -> concept needs more practice.
             weakness = {cid: 1.0 - p for cid, p in dkt_predictions.items()}
 
     concept = policy.next_concept(weakness=weakness)
@@ -201,7 +201,7 @@ def get_next(session_id: int) -> NextOut:
         item_id=item_id,
         concept_id=concept.id,
         concept_name=concept.name,
-        statement=f"{concept.name} — {concept.summary or '(review this concept)'}",
+        statement=f"{concept.name}: {concept.summary or '(review this concept)'}",
         choices=None,
         message=None,
         is_new_concept=is_new_concept,
@@ -219,7 +219,7 @@ def post_answer(body: AnswerIn) -> AnswerOut:
 
     if body.grade is not None:
         if body.grade not in (1, 2, 3, 4):
-            raise HTTPException(status_code=422, detail="grade must be 1–4")
+            raise HTTPException(status_code=422, detail="grade must be 1-4")
         grade = body.grade
         is_correct = None
     elif correct_answer_str and correct_answer_str != "N/A":
@@ -254,7 +254,7 @@ def post_answer(body: AnswerIn) -> AnswerOut:
         solution_steps = feedback["solution_steps"]
         if is_correct is False:
             # Enqueue missed (kind, ask) so the scheduler replays it before
-            # moving on — immediate error-correction reinforces the skill.
+            # moving on: immediate error-correction reinforces the skill.
             retry.enqueue(concept_id, kind, ask)
 
     return AnswerOut(
@@ -569,7 +569,7 @@ def grade_mock_exam(body: MockExamGradeIn) -> dict:
     score = round(n_correct / n_total, 4) if n_total else 0.0
     dao.log_sample_exam(
         score=score, n_questions=n_total, passing_score=0.70,
-        notes=f"Timed mock exam — {body.elapsed_s}s",
+        notes=f"Timed mock exam: {body.elapsed_s}s",
     )
     dao.close_session(body.session_id)
     return {
@@ -589,7 +589,7 @@ def _grade_answer(user_answer: str, correct_answer: str, tolerance: float = 1e-3
     try:
         return abs(float(user_answer) - float(correct_answer)) <= tolerance
     except ValueError:
-        # Non-numeric MC answer that didn't match exactly → wrong.
+        # Non-numeric MC answer that didn't match exactly -> wrong.
         return False
 
 

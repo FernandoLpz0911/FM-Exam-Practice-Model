@@ -1,4 +1,4 @@
-"""FM readiness score: DKT P(correct) × category bands × tiers → 0–1.
+"""FM readiness score: DKT P(correct) × category bands × tiers -> 0-1.
 
 Formula:
     readiness = Σ_category  band_weight(c) ·
@@ -47,7 +47,7 @@ def compute_readiness(
     concepts: list[Concept],
     p_correct: dict[str, float] | None = None,
 ) -> tuple[float, dict]:
-    """Compute the readiness score (0–1) and per-category detail.
+    """Compute the readiness score (0-1) and per-category detail.
 
     Args:
         concepts:  all Concept objects (from dao.get_all_concepts())
@@ -62,7 +62,7 @@ def compute_readiness(
         concepts_by_category.setdefault(concept.category, []).append(concept)
 
     # If none of the loaded concepts' categories appear in BAND_WEIGHT, there's
-    # nothing to weight against — this is the failure mode that silently zeroed
+    # nothing to weight against: this is the failure mode that silently zeroed
     # out FM readiness when BAND_WEIGHT still held P-exam category names.
     total_weight = sum(BAND_WEIGHT.get(category, 0.0) for category in concepts_by_category)
     if total_weight <= 0:

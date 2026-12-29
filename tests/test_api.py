@@ -71,7 +71,7 @@ def test_get_concepts(api_client):
     assert "edges" in data
     ids = {n["id"] for n in data["nodes"]}
     assert "tvm" in ids
-    # annuity → prereq tvm should produce an edge
+    # annuity -> prereq tvm should produce an edge
     assert any(e["concept_id"] == "annuity" and e["prereq_id"] == "tvm"
                for e in data["edges"])
 
@@ -140,7 +140,7 @@ def test_next_theory_card_has_no_choices(api_client, seeded_db):
     conn.commit()
     conn.close()
 
-    # theory_only has no card state → reps=0 → frontier
+    # theory_only has no card state -> reps=0 -> frontier
     # But with tvm having reps>0 future-due, theory_only (reps=0) becomes frontier
     sid = api_client.post("/session").json()["session_id"]
     resp = api_client.get(f"/next?session_id={sid}")
@@ -219,7 +219,7 @@ def test_answer_wrong_item_id_returns_404(api_client):
 
 
 def test_answer_numeric_correct(api_client):
-    """Submit the stored correct answer → is_correct=True."""
+    """Submit the stored correct answer -> is_correct=True."""
     from engine.db.dao import get_interaction_correct_answer
     _, item_id = _get_item(api_client)
     correct = get_interaction_correct_answer(item_id)
@@ -239,7 +239,7 @@ def test_answer_numeric_wrong(api_client):
 
 
 def test_answer_theory_card_gives_no_is_correct(api_client, seeded_db):
-    """Theory card (correct_answer='N/A') → grade=3 path → is_correct=None."""
+    """Theory card (correct_answer='N/A') -> grade=3 path -> is_correct=None."""
     from engine.db import dao
     sid, _ = dao.create_session()
     # log_shown with no correct answer
@@ -290,7 +290,7 @@ def test_solution_not_found(api_client):
 
 
 def test_hint_theory_card_returns_404(api_client, seeded_db):
-    """Item with no ':' in problem_kind → 404 for hint."""
+    """Item with no ':' in problem_kind -> 404 for hint."""
     from engine.db import dao
     sid, _ = dao.create_session()
     item_id = dao.log_shown(session_id=sid, concept_id="theory_only",
@@ -491,7 +491,7 @@ def test_mock_exam_grade(api_client):
 
 
 def test_mock_exam_grade_all_correct(api_client):
-    """Submit the stored correct answer for each problem → score=1.0."""
+    """Submit the stored correct answer for each problem -> score=1.0."""
     from engine.db.dao import get_interaction_correct_answer
     # n=10: rounding produces ~2 interest + 2 annuity = 4 problems with our seeded_db
     start = api_client.post("/mock-exam/start?n=10").json()
@@ -513,13 +513,13 @@ def test_mock_exam_grade_all_correct(api_client):
     assert data["score"] == pytest.approx(1.0)
 
 
-# DKT-active branches (engine/main.py lines 145-149, 347-348, 373, 388-393)
+# DKT-active branches
 
 _DKT_PREDS = {"tvm": 0.8, "annuity": 0.6}
 
 
 def test_next_dkt_active_with_predictions(api_client):
-    """DKT active + non-empty predictions → weakness dict applied (lines 145-149)."""
+    """DKT active + non-empty predictions -> weakness dict applied."""
     sid = api_client.post("/session").json()["session_id"]
     with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
          patch("engine.tracing.infer.predict", return_value=_DKT_PREDS):
@@ -529,7 +529,7 @@ def test_next_dkt_active_with_predictions(api_client):
 
 
 def test_next_dkt_active_empty_predictions(api_client):
-    """DKT active + empty predictions → weakness stays None (line 148 False branch)."""
+    """DKT active + empty predictions -> weakness stays None."""
     sid = api_client.post("/session").json()["session_id"]
     with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
          patch("engine.tracing.infer.predict", return_value={}):
@@ -538,7 +538,7 @@ def test_next_dkt_active_empty_predictions(api_client):
 
 
 def test_readiness_dkt_active(api_client):
-    """DKT active → p_correct passed to compute_readiness (lines 347-348)."""
+    """DKT active -> p_correct passed to compute_readiness."""
     with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
          patch("engine.tracing.infer.predict", return_value=_DKT_PREDS):
         resp = api_client.get("/readiness")
@@ -547,7 +547,7 @@ def test_readiness_dkt_active(api_client):
 
 
 def test_readiness_chart_category_dkt_active(api_client):
-    """DKT active → predict called in chart/category endpoint (line 373)."""
+    """DKT active -> predict called in chart/category endpoint."""
     with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
          patch("engine.tracing.infer.predict", return_value=_DKT_PREDS):
         resp = api_client.get("/readiness/chart/category")
@@ -556,7 +556,7 @@ def test_readiness_chart_category_dkt_active(api_client):
 
 
 def test_sample_exam_dkt_active_with_predictions(api_client):
-    """DKT active + non-empty predictions → predicted score set (lines 388-393)."""
+    """DKT active + non-empty predictions -> predicted score set."""
     with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
          patch("engine.tracing.infer.predict", return_value=_DKT_PREDS):
         resp = api_client.post("/sample-exam", json={"score": 0.72, "n_questions": 30})
@@ -566,7 +566,7 @@ def test_sample_exam_dkt_active_with_predictions(api_client):
 
 
 def test_sample_exam_dkt_active_empty_predictions(api_client):
-    """DKT active + empty predictions → predicted stays None (line 390 False branch)."""
+    """DKT active + empty predictions -> predicted stays None."""
     with patch("engine.tracing.infer.dkt_is_active", return_value=True), \
          patch("engine.tracing.infer.predict", return_value={}):
         resp = api_client.post("/sample-exam", json={"score": 0.65})
@@ -574,11 +574,11 @@ def test_sample_exam_dkt_active_empty_predictions(api_client):
     assert resp.json()["predicted"] is None
 
 
-# /mock-exam/start unknown-category concept (line 459 False branch)
+# /mock-exam/start unknown-category concept
 
 
 def test_mock_exam_start_unknown_category_skipped(api_client, seeded_db):
-    """Concept whose category is not in by_cat is silently skipped (line 459 else)."""
+    """Concept whose category is not in by_cat is silently skipped."""
     import json as _json
     import sqlite3
 

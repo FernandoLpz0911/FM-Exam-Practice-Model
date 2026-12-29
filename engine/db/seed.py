@@ -15,7 +15,7 @@ def load(
 ) -> None:
     """Load concept graph into SQLite and generate the DKT concept index.
 
-    Idempotent — safe to re-run after updating the seed file.
+    Idempotent: safe to re-run after updating the seed file.
     Raises ValueError on cycles or dangling prerequisites.
     """
     data = json.loads(seed_path.read_text(encoding="utf-8"))
@@ -44,7 +44,7 @@ def _validate(nodes: list[dict]) -> None:
 
 def _assert_no_cycles(nodes: list[dict]) -> None:
     """Reject seed data with circular prerequisites, which would make the
-    concept graph un-orderable — a learner could never "finish" prerequisites
+    concept graph un-orderable: a learner could never "finish" prerequisites
     for a concept that's also one of its own (indirect) prerequisites.
     """
     prereqs_by_id = {
@@ -92,7 +92,7 @@ def _insert(nodes: list[dict], theory: dict[str, str]) -> None:
                 ),
             )
         # Re-seeding always wipes and rebuilds prerequisite edges from
-        # scratch — simpler than diffing old vs new edges, and safe because
+        # scratch: simpler than diffing old vs new edges, and safe because
         # this whole function runs inside one connection/transaction.
         conn.execute("DELETE FROM concept_prereq")
         for node in nodes:

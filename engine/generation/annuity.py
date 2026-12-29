@@ -176,7 +176,7 @@ def gen_perpetuity(ask: str, ranges: dict, seed: int) -> Problem:
     rng = np.random.default_rng(seed)
     annual_rate = round(float(rng.uniform(*ranges["i_range"])), 4)
     payment = round(float(rng.uniform(*ranges["payment_range"])), 2)
-    # Perpetuities never terminate, so a_n| → 1/i as n → ∞ (the v^n term vanishes).
+    # Perpetuities never terminate, so a_n| -> 1/i as n -> ∞ (the v^n term vanishes).
     discount_rate = annual_rate / (1 + annual_rate)
     params: dict = {"i": annual_rate, "payment": payment, "d": discount_rate}
 

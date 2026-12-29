@@ -63,7 +63,7 @@ def list_kinds() -> list[str]:
 
 
 def pick_ask(ask_list: list[str]) -> tuple[str, int]:
-    """Pick an ask type at random. Returns (ask, ask_seed) — both must be logged."""
+    """Pick an ask type at random. Returns (ask, ask_seed), both must be logged."""
     ask_seed = secrets.randbelow(2**31)
     rng = np.random.default_rng(ask_seed)
     return str(rng.choice(ask_list)), ask_seed
@@ -102,7 +102,7 @@ def make_mc_choices(
             break
 
     # Caller-supplied distractors weren't enough (or weren't distinct after
-    # rounding) — perturb the correct answer by a magnitude proportional to its
+    # rounding): perturb the correct answer by a magnitude proportional to its
     # own size so the synthetic wrong answers stay plausible at any scale.
     perturbation_scale = max(abs(correct_answer), 0.01)
     attempts = 0

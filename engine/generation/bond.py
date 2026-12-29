@@ -60,7 +60,7 @@ def gen_bond_price(ask: str, ranges: dict, seed: int) -> Problem:
     elif ask == "yield_approx":
         # Bond yield approximation: blends the coupon income with the average
         # straight-line gain/loss to redemption, divided by the average of
-        # redemption and price — a quick estimate that avoids solving for i
+        # redemption and price: a quick estimate that avoids solving for i
         # in the exact price equation.
         redemption_value = face
         approx_yield = round(
@@ -187,7 +187,7 @@ def gen_bond_prem_disc(ask: str, ranges: dict, seed: int) -> Problem:
 
     elif ask == "book_value_tth":
         coupon_number = int(rng.integers(1, n_years))
-        # Book value at t: BV_t = face + (g-i)*face*a_{n-t}|i — the remaining
+        # Book value at t: BV_t = face + (g-i)*face*a_{n-t}|i; the remaining
         # premium/discount still left to amortize over the n-t outstanding coupons.
         book_value = round(
             face + (coupon_rate - yield_rate) * face * _a_n(yield_rate, n_years - coupon_number), 2

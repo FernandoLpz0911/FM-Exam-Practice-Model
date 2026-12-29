@@ -53,10 +53,10 @@ def test_migrate_noop_when_column_present(isolated_db):
     """Migration must not fail when theory_md is already there."""
     from engine.db.connection import _migrate, get_connection
     with get_connection() as conn:
-        _migrate(conn)   # column already exists — must not raise
+        _migrate(conn)   # column already exists: must not raise
 
 
-# dao.py — concept queries
+# dao.py: concept queries
 
 
 def test_get_all_concepts_empty(isolated_db):
@@ -101,7 +101,7 @@ def test_get_concept_no_generator(seeded_db):
     assert concept.generator is None
 
 
-# dao.py — session lifecycle
+# dao.py: session lifecycle
 
 
 def test_create_session(isolated_db):
@@ -119,7 +119,7 @@ def test_close_session(isolated_db):
     assert ended is not None
 
 
-# dao.py — interaction log
+# dao.py: interaction log
 
 
 def test_log_shown_and_retrieve(seeded_db):
@@ -202,7 +202,7 @@ def test_get_interaction_history_ordered(seeded_db):
     assert all(cid == "tvm" for cid, _ in hist)
 
 
-# dao.py — sample exam + journal
+# dao.py: sample exam + journal
 
 
 def test_log_sample_exam(isolated_db):

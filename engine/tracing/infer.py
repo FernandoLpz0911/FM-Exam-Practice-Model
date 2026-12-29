@@ -44,7 +44,7 @@ def predict(
     Returns None if no checkpoint exists or history is empty.
 
     NOTE: history entries with a concept_id not in the trained index are
-    silently skipped (left as zero rows) rather than raising — if *every*
+    silently skipped (left as zero rows) rather than raising, if *every*
     entry is unrecognized, this still returns a full set of predictions from
     an all-zero input rather than None, so callers shouldn't assume a
     non-None result means the history was actually used.
@@ -75,7 +75,7 @@ def predict(
     with torch.no_grad():
         predictions = model(one_hot_input.to(device))   # (1, T, M)
 
-    # Only the final timestep's prediction reflects the full history — this
+    # Only the final timestep's prediction reflects the full history; this
     # is "P(correct) on each concept if asked right now."
     last_step_predictions = predictions[0, -1, :].cpu()     # (M,)
 

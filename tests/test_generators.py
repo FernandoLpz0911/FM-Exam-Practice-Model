@@ -6,7 +6,7 @@ import pytest
 import engine.generation  # noqa: F401
 from engine.generation.base import generate, list_kinds
 
-# (kind, ask, ranges)  — ranges match actual key names used by each generator
+# (kind, ask, ranges): ranges match actual key names used by each generator
 ALL_KINDS_ASKS = [
     ("interest_tvm", "future_value",       {"i_range": [0.05, 0.06], "n_range": [5, 6], "pv_range": [1000, 1001]}),
     ("interest_tvm", "present_value",      {"i_range": [0.05, 0.06], "n_range": [5, 6], "pv_range": [1000, 1001]}),
@@ -106,7 +106,7 @@ def test_all_kinds_registered():
     assert not missing, f"Missing from registry: {missing}"
 
 
-# Minimal ranges for each kind — used only to satisfy the rng calls before
+# Minimal ranges for each kind, used only to satisfy the rng calls before
 # the ask check, so the ValueError is reached.
 _BOGUS_ASK_RANGES = {
     "interest_tvm":       {"i_range": [0.05, 0.06], "n_range": [5, 6], "pv_range": [1000, 1001]},
@@ -146,7 +146,7 @@ def test_unknown_ask_raises_value_error(kind):
 def test_interest_discount_from_interest_alt_wrong_dedup():
     """interest_discount discount_from_interest: seed=30 yields i=0.0784 where
     1 - discount_factor rounds to exactly the correct answer (d = i/(1+i) = 0.0727),
-    triggering the fallback alt_wrong = annual_rate * 0.9 (line 242).
+    triggering the fallback alt_wrong = annual_rate * 0.9.
     """
     prob = generate(
         "interest_discount", "discount_from_interest",
@@ -161,7 +161,7 @@ def test_interest_discount_from_interest_alt_wrong_dedup():
 
 
 def test_annuity_varying_pv_geometric_g_collision():
-    """annuity_varying pv_geometric: seed=6 produces g ≈ i → g is nudged (line 247)."""
+    """annuity_varying pv_geometric: seed=6 produces g ≈ i -> g is nudged."""
     # seed=6 with i_range=[0.025, 0.026] produces i≈0.0255 and g=0.025 (abs diff < 0.001)
     prob = generate(
         "annuity_varying", "pv_geometric",

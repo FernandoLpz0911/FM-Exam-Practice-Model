@@ -176,7 +176,7 @@ def gen_sinking_fund(ask: str, ranges: dict, seed: int) -> Problem:
     fund_rate = round(float(rng.uniform(*ranges["i_range"])), 4)
     n_years = int(rng.integers(*ranges["n_range"]))
     loan_amount = round(float(rng.uniform(*ranges["loan_range"])), 2)
-    # NOTE: fund_rate == 0 would raise ZeroDivisionError here — callers must
+    # NOTE: fund_rate == 0 would raise ZeroDivisionError here; callers must
     # supply an i_range that excludes 0.
     fund_fv_factor = ((1 + fund_rate) ** n_years - 1) / fund_rate
     annual_deposit = round(loan_amount / fund_fv_factor, 2)

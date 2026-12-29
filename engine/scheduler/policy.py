@@ -1,14 +1,14 @@
 """
 Concept-selection policy: picks the next concept to study.
 
-Entry point: next_concept(weakness) → Concept | None
+Entry point: next_concept(weakness) -> Concept | None
 
 Priority order
 --------------
-0. Retry queue — exact (kind, ask) of a recently missed problem.
-1. Overdue cards — ranked by weakness × exam_weight_tier.
+0. Retry queue: exact (kind, ask) of a recently missed problem.
+1. Overdue cards, ranked by weakness × exam_weight_tier.
    weakness = 1 − P(correct) from DKT when active, else FSRS retrievability urgency.
-2. Frontier (new) concepts — ranked by exam_weight_tier.
+2. Frontier (new) concepts, ranked by exam_weight_tier.
 
 Returns None when no concepts are due yet.
 """
@@ -31,10 +31,10 @@ def next_concept(
     """Select the highest-priority concept for the next study item.
 
     Priority order:
-      0. Retry queue — same (kind, ask) as a recently missed problem.
-      1. Overdue review cards — ranked by weakness × exam_weight_tier.
+      0. Retry queue: same (kind, ask) as a recently missed problem.
+      1. Overdue review cards, ranked by weakness × exam_weight_tier.
          weakness = 1 − P(correct) from DKT when active, else FSRS urgency.
-      2. New/frontier concepts — ranked by exam_weight_tier.
+      2. New/frontier concepts, ranked by exam_weight_tier.
 
     Returns None when everything is due in the future.
     """

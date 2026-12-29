@@ -64,7 +64,7 @@ class TestComposeFeedback:
         assert fb["note"] is None
 
     def test_unknown_kind_wrong_returns_no_note(self):
-        # Unknown kind/ask → solver may raise, so use a known solver with unknown misconception
+        # Unknown kind/ask -> solver may raise, so use a known solver with unknown misconception
         from engine.feedback.misconceptions import get_notes
         note = get_notes("perpetuity", "unknown_ask", 0)
         assert note == ""

@@ -26,10 +26,10 @@ def _bce_loss(
     """Masked BCE: only valid (non-padding) steps contribute, gathered at next concept.
 
     The model outputs P(correct) for every concept at every step, but the
-    loss only cares about the concept that's actually asked next — gather
+    loss only cares about the concept that's actually asked next; gather
     picks that one prediction per step before comparing to the true outcome.
     """
-    next_concept_idx = batch.t_indices.unsqueeze(-1)     # (B, T, 1) — for gather
+    next_concept_idx = batch.t_indices.unsqueeze(-1)     # (B, T, 1), for gather
     p_correct_next = predictions.gather(2, next_concept_idx).squeeze(-1)  # (B, T)
 
     return nn.functional.binary_cross_entropy(
@@ -125,7 +125,7 @@ def train(
             inputs = batch.inputs.to(device)
             predictions = model(inputs)
             # DKTBatch's `inputs` field is unused by _bce_loss (only
-            # t_indices/mask/targets matter there) — `predictions` is passed
+            # t_indices/mask/targets matter there): `predictions` is passed
             # as a placeholder just to satisfy the NamedTuple's positional shape.
             loss = _bce_loss(predictions, DKTBatch(
                 predictions,
@@ -147,7 +147,7 @@ def train(
 
         epoch_log_rows.append({"epoch": epoch, "train_loss": avg_train_loss, "val_auc": val_auc})
 
-        # `val_auc != val_auc` is True only for NaN — guards the comparison
+        # `val_auc != val_auc` is True only for NaN; guards the comparison
         # below since NaN > best_val_auc is always False but we want to
         # explicitly skip (not just fail) saving a checkpoint on a NaN epoch.
         if not (val_auc != val_auc) and val_auc > best_val_auc:

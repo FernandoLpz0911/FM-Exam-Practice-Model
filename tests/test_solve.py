@@ -1,4 +1,4 @@
-"""Tests for engine/feedback/solve.py — covering all uncovered paths."""
+"""Tests for engine/feedback/solve.py, one class per question family."""
 from __future__ import annotations
 
 import math
@@ -164,7 +164,7 @@ class TestMacaulayDurationUnknown:
 
 class TestModifiedDuration:
     def test_price_change_approx_empty_cashflows(self):
-        """n=0 → cashflows list is empty → `if cashflows:` branch is False."""
+        """n=0 -> cashflows list is empty -> `if cashflows:` branch is False."""
         result = solve("modified_duration", "price_change_approx",
                        {"i": 0.05, "d_mod": 7.0, "d_mac": 7.35,
                         "n": 0, "face": 1000, "r": 0.05, "delta_i": 0.01})
