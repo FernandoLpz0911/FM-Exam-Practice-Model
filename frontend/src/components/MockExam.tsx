@@ -194,7 +194,7 @@ export default function MockExam() {
                   <span className="me-concept-name">{matchedProblem?.concept_name}</span>
                   {!resultItem.is_correct && (
                     <span className="me-answers">
-                      Your: <em>{resultItem.user_answer || '—'}</em>
+                      Your: <em>{resultItem.user_answer || 'no answer'}</em>
                       &nbsp;Correct: <strong>{resultItem.correct_answer}</strong>
                     </span>
                   )}
