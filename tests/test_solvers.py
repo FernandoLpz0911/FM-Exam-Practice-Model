@@ -28,13 +28,13 @@ SOLVER_CASES = [
     # annuity_immediate: {"i": i, "n": n, "payment": payment}
     ("annuity_immediate", "pv_annuity_imm",  {"i": 0.05, "n": 10, "payment": 100.0}),
     ("annuity_immediate", "fv_annuity_imm",  {"i": 0.05, "n": 10, "payment": 100.0}),
-    ("annuity_immediate", "payment_from_pv", {"i": 0.05, "n": 10, "payment": 100.0}),
+    ("annuity_immediate", "payment_from_pv", {"i": 0.05, "n": 10, "payment": 100.0, "loan": 10000.0}),
     # annuity_due: {"i": i, "n": n, "payment": payment}
     ("annuity_due", "pv_annuity_due",     {"i": 0.05, "n": 10, "payment": 100.0}),
     # perpetuity: {"i": i, "payment": payment, "d": d}
     ("perpetuity", "pv_perp_imm",          {"i": 0.05, "payment": 100.0, "d": 0.04762}),
     ("perpetuity", "pv_perp_due",          {"i": 0.05, "payment": 100.0, "d": 0.04762}),
-    ("perpetuity", "payment_from_perp_pv", {"i": 0.05, "payment": 100.0, "d": 0.04762}),
+    ("perpetuity", "payment_from_perp_pv", {"i": 0.05, "payment": 100.0, "d": 0.04762, "pv": 10000.0}),
     # deferred_annuity: {"i": i, "n": n, "m": m, "payment": payment}
     ("deferred_annuity", "pv_deferred_imm", {"i": 0.05, "n": 10, "m": 3, "payment": 100.0}),
     ("deferred_annuity", "pv_deferred_due", {"i": 0.05, "n": 10, "m": 3, "payment": 100.0}),

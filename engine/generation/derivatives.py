@@ -78,6 +78,7 @@ def gen_forward_contract(ask: str, ranges: dict, seed: int) -> Problem:
     spot_price = round(float(rng.uniform(*ranges["spot_price_range"])), 2)
     risk_free_rate = round(float(rng.uniform(*ranges["rate_range"])), 4)
     maturity_years = int(rng.integers(*ranges["maturity_range"]))
+    params: dict = {"S0": spot_price, "r": risk_free_rate, "T": maturity_years}
 
     if ask == "forward_price_no_dividend":
         forward_price = round(spot_price * (1 + risk_free_rate) ** maturity_years, 2)
@@ -140,12 +141,7 @@ def gen_forward_contract(ask: str, ranges: dict, seed: int) -> Problem:
             round(abs(price_at_expiry - delivery_price), 2),
             round(payoff * (1 + risk_free_rate) ** maturity_years, 2),
         ]
-        # NOTE: delivery_price and price_at_expiry are computed here but not
-        # saved into params below — the solver (_s_forward_contract,
-        # forward_payoff branch in solve.py) falls back to recomputing
-        # delivery_price from S0/r/T (which happens to match) but defaults
-        # price_at_expiry to S0, which will NOT match this question's actual
-        # randomly-drawn expiry price.
+        params.update(K=delivery_price, ST=price_at_expiry)
 
     else:
         raise ValueError(f"Unknown ask '{ask}' for forward_contract")
@@ -153,7 +149,7 @@ def gen_forward_contract(ask: str, ranges: dict, seed: int) -> Problem:
     return Problem(
         "forward_contract", ask, question_text, answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={"S0": spot_price, "r": risk_free_rate, "T": maturity_years}, seed=seed,
+        params=params, seed=seed,
     )
 
 
@@ -239,10 +235,17 @@ def gen_put_call_parity(ask: str, ranges: dict, seed: int) -> Problem:
     strike_price = round(spot_price * float(rng.uniform(0.9, 1.1)), 2)
     risk_free_rate = round(float(rng.uniform(*ranges["rate_range"])), 4)
     maturity_years = int(rng.integers(*ranges["maturity_range"]))
-    call_price = round(float(rng.uniform(1, 30)), 2)
     strike_pv = round(strike_price / (1 + risk_free_rate) ** maturity_years, 2)
+    # A call is worth at least S0 - PV(K); below that, parity gives a negative put price.
+    lowest_call_price = max(spot_price - strike_pv, 0)
+    call_price = round(lowest_call_price + float(rng.uniform(1, 30)), 2)
     # Put-call parity: C + PV(K) = P + S0  =>  P = C + PV(K) - S0
     put_price = round(call_price + strike_pv - spot_price, 2)
+    params: dict = {
+        "S0": spot_price, "K": strike_price, "r": risk_free_rate,
+        "T": maturity_years, "call_price": call_price, "put_price": put_price,
+        "pv_K": strike_pv,
+    }
 
     if ask == "find_put_from_call":
         answer = put_price
@@ -291,6 +294,7 @@ def gen_put_call_parity(ask: str, ranges: dict, seed: int) -> Problem:
             round(arbitrage_profit / 2, 2),
             round(arbitrage_profit * 0.9, 2),
         ]
+        params["market_call_price"] = market_call_price
 
     else:
         raise ValueError(f"Unknown ask '{ask}' for put_call_parity")
@@ -298,12 +302,7 @@ def gen_put_call_parity(ask: str, ranges: dict, seed: int) -> Problem:
     return Problem(
         "put_call_parity", ask, question_text, answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={
-            "S0": spot_price, "K": strike_price, "r": risk_free_rate,
-            "T": maturity_years, "call_price": call_price, "put_price": put_price,
-            "pv_K": strike_pv,
-        },
-        seed=seed,
+        params=params, seed=seed,
     )
 
 

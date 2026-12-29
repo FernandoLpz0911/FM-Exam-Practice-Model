@@ -4,7 +4,10 @@ import { api } from '../api'
 import type { AnswerOut, NextOut } from '../types'
 import './StudySession.css'
 
-/** Render KaTeX math in text. Display ($$) runs before inline ($) to avoid partial matches. */
+/**
+ * Render KaTeX math in theory notes. Display ($$) runs before inline ($) to avoid partial matches.
+ * Theory only: questions and solution steps are plain text whose "$" means dollars.
+ */
 function renderMath(text: string): string {
   let out = text.replace(/\$\$([^$]+)\$\$/g, (_m, expr: string) => {
     try {
@@ -298,10 +301,7 @@ export default function StudySession() {
           <h2 className="ss-cold-title">{problem?.concept_name}</h2>
           <p className="ss-cold-sub">Try the problem before seeing the theory. Doesn't count yet.</p>
         </div>
-        <div
-          className="ss-statement"
-          dangerouslySetInnerHTML={{ __html: renderMath(problem?.statement ?? '') }}
-        />
+        <div className="ss-statement">{problem?.statement}</div>
         {problem?.choices && (
           <div className="ss-choices">
             {problem.choices.map(c => (
@@ -356,13 +356,10 @@ export default function StudySession() {
             <summary>
               Worked solution{coldCorrectAnswer ? ` — answer: ${coldCorrectAnswer}` : ''} ({coldSolutionSteps.length} steps)
             </summary>
-            <div
-              className="ss-solution-question"
-              dangerouslySetInnerHTML={{ __html: renderMath(problem?.statement ?? '') }}
-            />
+            <div className="ss-solution-question">{problem?.statement}</div>
             <ol className="ss-steps">
               {coldSolutionSteps.map((step, i) => (
-                <li key={i} dangerouslySetInnerHTML={{ __html: renderMath(step) }} />
+                <li key={i}>{step}</li>
               ))}
             </ol>
           </details>
@@ -434,10 +431,7 @@ export default function StudySession() {
         </details>
       )}
 
-      <div
-        className="ss-statement"
-        dangerouslySetInnerHTML={{ __html: renderMath(problem.statement ?? '') }}
-      />
+      <div className="ss-statement">{problem.statement}</div>
 
       {problem.choices ? (
         <div className="ss-choices">
@@ -461,7 +455,7 @@ export default function StudySession() {
           <div className="ss-hint-label">Hint ({hintsShown}/{hintSteps.length})</div>
           <ol className="ss-hint-steps">
             {hintSteps.slice(0, hintsShown).map((step, i) => (
-              <li key={i} dangerouslySetInnerHTML={{ __html: renderMath(step) }} />
+              <li key={i}>{step}</li>
             ))}
           </ol>
         </div>
@@ -507,16 +501,10 @@ export default function StudySession() {
           {feedback.solution_steps.length > 0 && (
             <details className="ss-solution" open={feedback.is_correct === false}>
               <summary>Worked solution ({feedback.solution_steps.length} steps)</summary>
-              <div
-                className="ss-solution-question"
-                dangerouslySetInnerHTML={{ __html: renderMath(problem.statement ?? '') }}
-              />
+              <div className="ss-solution-question">{problem.statement}</div>
               <ol className="ss-steps">
                 {feedback.solution_steps.map((step, i) => (
-                  <li
-                    key={i}
-                    dangerouslySetInnerHTML={{ __html: renderMath(step) }}
-                  />
+                  <li key={i}>{step}</li>
                 ))}
               </ol>
             </details>

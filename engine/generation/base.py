@@ -24,6 +24,22 @@ class Problem:
 
 _generators: dict[str, Callable] = {}
 
+_COMPOUNDING_LABELS = {
+    1: "annually", 2: "semiannually", 4: "quarterly", 12: "monthly", 52: "weekly", 365: "daily",
+}
+
+
+def compounding_label(times_per_year: int) -> str:
+    """Return the usual English name for a compounding frequency, e.g. 4 -> 'quarterly'."""
+    return _COMPOUNDING_LABELS.get(times_per_year, f"{times_per_year} times a year")
+
+
+def ordinal(number: int) -> str:
+    """Return number with its English suffix, e.g. 2 -> '2nd', 11 -> '11th'."""
+    if 11 <= number % 100 <= 13:
+        return f"{number}th"
+    return f"{number}{({1: 'st', 2: 'nd', 3: 'rd'}).get(number % 10, 'th')}"
+
 
 def register(kind: str) -> Callable:
     """Decorator that registers a generator function under the given kind key."""

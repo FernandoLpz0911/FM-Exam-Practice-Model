@@ -1,23 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import katex from 'katex'
 import { api } from '../api'
 import type { MockExamProblem, MockExamResult } from '../types'
 import './MockExam.css'
 
 const EXAM_SECONDS = 3 * 60 * 60  // 3 hours
-
-/** Render KaTeX math in text. Display ($$) runs before inline ($) to avoid partial matches. */
-function renderMath(text: string): string {
-  let out = text.replace(/\$\$([^$]+)\$\$/g, (_m, expr: string) => {
-    try { return katex.renderToString(expr, { throwOnError: false, displayMode: true }) }
-    catch { return expr }
-  })
-  out = out.replace(/\$([^$\n]+)\$/g, (_m, expr: string) => {
-    try { return katex.renderToString(expr, { throwOnError: false }) }
-    catch { return expr }
-  })
-  return out
-}
 
 function fmtTime(s: number): string {
   const h = Math.floor(s / 3600)
@@ -274,10 +260,7 @@ export default function MockExam() {
           </button>
         </div>
 
-        <div
-          className="me-statement"
-          dangerouslySetInnerHTML={{ __html: renderMath(currentProblem.statement) }}
-        />
+        <div className="me-statement">{currentProblem.statement}</div>
 
         <div className="me-choices">
           {currentProblem.choices.map(c => (

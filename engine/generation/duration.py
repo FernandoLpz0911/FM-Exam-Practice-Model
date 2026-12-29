@@ -89,6 +89,10 @@ def gen_modified_duration(ask: str, ranges: dict, seed: int) -> Problem:
     # it measures price sensitivity directly (dP/di / -P), whereas Macaulay
     # duration measures the weighted-average timing of cash flows.
     modified_duration = round(macaulay_duration / (1 + yield_rate), 4)
+    params: dict = {
+        "face": face, "r": coupon_rate, "i": yield_rate, "n": n_years,
+        "d_mac": round(macaulay_duration, 4), "d_mod": modified_duration,
+    }
 
     if ask == "modified_duration_from_mac":
         answer = modified_duration
@@ -123,6 +127,7 @@ def gen_modified_duration(ask: str, ranges: dict, seed: int) -> Problem:
             round(modified_duration * price * yield_shift, 2),
             round(-modified_duration * price * yield_shift * 0.9, 2),
         ]
+        params["delta_i"] = yield_shift
 
     else:
         raise ValueError(f"Unknown ask '{ask}' for modified_duration")
@@ -130,11 +135,7 @@ def gen_modified_duration(ask: str, ranges: dict, seed: int) -> Problem:
     return Problem(
         "modified_duration", ask, question_text, answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={
-            "face": face, "r": coupon_rate, "i": yield_rate, "n": n_years,
-            "d_mac": round(macaulay_duration, 4), "d_mod": modified_duration,
-        },
-        seed=seed,
+        params=params, seed=seed,
     )
 
 
@@ -154,6 +155,10 @@ def gen_convexity(ask: str, ranges: dict, seed: int) -> Problem:
         t * (t + 1) * cf * discount_factor ** t for t, cf in cashflows
     ) / (price * (1 + yield_rate) ** 2)
     convexity = round(convexity, 4)
+    params: dict = {
+        "face": face, "r": coupon_rate, "i": yield_rate, "n": n_years,
+        "price": round(price, 2), "convexity": convexity,
+    }
 
     if ask == "convexity_bond":
         answer = convexity
@@ -170,7 +175,10 @@ def gen_convexity(ask: str, ranges: dict, seed: int) -> Problem:
 
     elif ask == "second_order_price_approx":
         macaulay_duration = _macaulay_duration(cashflows, yield_rate)
-        modified_duration = macaulay_duration / (1 + yield_rate)
+        # Work from the rounded figures the question shows, so a learner using
+        # them reaches the graded answer to the cent.
+        price = params["price"]
+        modified_duration = round(macaulay_duration / (1 + yield_rate), 4)
         yield_shift = round(float(rng.choice([-0.01, 0.01, 0.02])), 2)
         # Second-order Taylor expansion: duration captures the linear (slope)
         # term, convexity's ½·C·P·(Δi)² term corrects for the curve's bend.
@@ -180,8 +188,8 @@ def gen_convexity(ask: str, ranges: dict, seed: int) -> Problem:
         )
         answer = price_change
         question_text = (
-            f"A bond has price ${round(price,2):,.2f}, modified duration "
-            f"{round(modified_duration,4)}, and convexity {convexity} at yield "
+            f"A bond has price ${price:,.2f}, modified duration "
+            f"{modified_duration}, and convexity {convexity} at yield "
             f"{yield_rate*100:.2f}%. Estimate the price change for a "
             f"Δi = {yield_shift:+.3f} shift using "
             f"ΔP ≈ -D_mod·P·Δi + ½·C·P·(Δi)²."
@@ -194,6 +202,7 @@ def gen_convexity(ask: str, ranges: dict, seed: int) -> Problem:
                 + convexity * price * yield_shift ** 2, 2
             ),
         ]
+        params.update(d_mod=modified_duration, delta_i=yield_shift)
 
     else:
         raise ValueError(f"Unknown ask '{ask}' for convexity")
@@ -201,11 +210,7 @@ def gen_convexity(ask: str, ranges: dict, seed: int) -> Problem:
     return Problem(
         "convexity", ask, question_text, answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={
-            "face": face, "r": coupon_rate, "i": yield_rate, "n": n_years,
-            "price": round(price, 2), "convexity": convexity,
-        },
-        seed=seed,
+        params=params, seed=seed,
     )
 
 
@@ -213,6 +218,7 @@ def gen_convexity(ask: str, ranges: dict, seed: int) -> Problem:
 def gen_immunization(ask: str, ranges: dict, seed: int) -> Problem:
     rng = np.random.default_rng(seed)
     yield_rate = round(float(rng.uniform(*ranges["yield_range"])), 4)
+    params: dict = {"i": yield_rate}
 
     if ask == "redington_conditions":
         liability_pv = round(float(rng.uniform(5000, 20000)), 2)
@@ -239,12 +245,10 @@ def gen_immunization(ask: str, ranges: dict, seed: int) -> Problem:
             round(liability_duration, 4),
             round(asset_portfolio_duration * (1 + yield_rate), 4),
         ]
-        # NOTE: liability_pv, short_bond_weight, short_bond_duration,
-        # long_bond_duration, and liability_duration are all randomly
-        # generated above but only `yield_rate` is saved into params below —
-        # the solver (_s_immunization in solve.py) can't reproduce this exact
-        # scenario's numbers from params alone; it always returns the
-        # theoretical NaN placeholder for this ask variant instead.
+        params.update(
+            w1=short_bond_weight, d1=short_bond_duration, d2=long_bond_duration,
+            d_liab=liability_duration, pv_liab=liability_pv,
+        )
 
     elif ask == "full_immunization_weight":
         # Solve w1*d1 + (1-w1)*d2 = target_duration for w1 — the classic
@@ -267,10 +271,7 @@ def gen_immunization(ask: str, ranges: dict, seed: int) -> Problem:
             round((target_duration - bond1_duration) / (bond2_duration - bond1_duration), 4),
             round(bond1_weight * 1.1, 4),
         ]
-        # NOTE: same issue as above — target_duration, bond1_duration, and
-        # bond2_duration are randomly generated but not saved into params, so
-        # the solver falls back to its hardcoded defaults (H=6, d1=3, d2=10)
-        # rather than reproducing this question's actual numbers.
+        params.update(H=target_duration, d1=bond1_duration, d2=bond2_duration)
 
     else:
         raise ValueError(f"Unknown ask '{ask}' for immunization")
@@ -278,5 +279,5 @@ def gen_immunization(ask: str, ranges: dict, seed: int) -> Problem:
     return Problem(
         "immunization", ask, question_text, answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={"i": yield_rate}, seed=seed,
+        params=params, seed=seed,
     )

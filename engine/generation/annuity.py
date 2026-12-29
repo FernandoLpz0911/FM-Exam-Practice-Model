@@ -37,6 +37,7 @@ def gen_annuity_immediate(ask: str, ranges: dict, seed: int) -> Problem:
     payment = round(float(rng.uniform(*ranges["payment_range"])), 2)
     pv_factor = _a_n(annual_rate, n_years)
     fv_factor = _s_n(annual_rate, n_years)
+    params: dict = {"i": annual_rate, "n": n_years, "payment": payment}
 
     if ask == "pv_annuity_imm":
         answer = round(payment * pv_factor, 2)
@@ -79,6 +80,7 @@ def gen_annuity_immediate(ask: str, ranges: dict, seed: int) -> Problem:
             round(loan_amount / n_years, 2),
             round(loan_amount * annual_rate + loan_amount / n_years, 2),
         ]
+        params["loan"] = loan_amount
 
     elif ask == "n_from_pv_imm":
         loan_amount = round(float(rng.uniform(1000, 20000)), 2)
@@ -105,7 +107,7 @@ def gen_annuity_immediate(ask: str, ranges: dict, seed: int) -> Problem:
     return Problem(
         "annuity_immediate", ask, question_text, answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={"i": annual_rate, "n": n_years, "payment": payment}, seed=seed,
+        params=params, seed=seed,
     )
 
 
@@ -117,6 +119,7 @@ def gen_annuity_due(ask: str, ranges: dict, seed: int) -> Problem:
     payment = round(float(rng.uniform(*ranges["payment_range"])), 2)
     pv_factor_due = _a_due(annual_rate, n_years)
     fv_factor_due = _s_due(annual_rate, n_years)
+    params: dict = {"i": annual_rate, "n": n_years, "payment": payment}
 
     if ask == "pv_annuity_due":
         answer = round(payment * pv_factor_due, 2)
@@ -156,6 +159,7 @@ def gen_annuity_due(ask: str, ranges: dict, seed: int) -> Problem:
             round(present_value / n_years, 2),
             round(present_value / pv_factor_due * (1 + annual_rate), 2),
         ]
+        params["pv"] = present_value
 
     else:
         raise ValueError(f"Unknown ask '{ask}' for annuity_due")
@@ -163,7 +167,7 @@ def gen_annuity_due(ask: str, ranges: dict, seed: int) -> Problem:
     return Problem(
         "annuity_due", ask, question_text, answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={"i": annual_rate, "n": n_years, "payment": payment}, seed=seed,
+        params=params, seed=seed,
     )
 
 
@@ -174,6 +178,7 @@ def gen_perpetuity(ask: str, ranges: dict, seed: int) -> Problem:
     payment = round(float(rng.uniform(*ranges["payment_range"])), 2)
     # Perpetuities never terminate, so a_n| → 1/i as n → ∞ (the v^n term vanishes).
     discount_rate = annual_rate / (1 + annual_rate)
+    params: dict = {"i": annual_rate, "payment": payment, "d": discount_rate}
 
     if ask == "pv_perp_imm":
         answer = round(payment / annual_rate, 2)
@@ -212,6 +217,7 @@ def gen_perpetuity(ask: str, ranges: dict, seed: int) -> Problem:
             round(present_value * annual_rate / (1 + annual_rate), 2),
             round(present_value / annual_rate, 2),
         ]
+        params["pv"] = present_value
 
     else:
         raise ValueError(f"Unknown ask '{ask}' for perpetuity")
@@ -219,7 +225,7 @@ def gen_perpetuity(ask: str, ranges: dict, seed: int) -> Problem:
     return Problem(
         "perpetuity", ask, question_text, answer,
         make_mc_choices(answer, wrong_answers, rng),
-        params={"i": annual_rate, "payment": payment, "d": discount_rate}, seed=seed,
+        params=params, seed=seed,
     )
 
 
