@@ -27,7 +27,7 @@ from engine.db import dao
 from engine.db.connection import get_connection, init_db
 from engine.feedback.compose import compose_feedback
 from engine.feedback.solve import solve as _solve
-from engine.generation.base import generate, pick_ask
+from engine.generation.base import answer_key, generate, pick_ask
 from engine.generation.difficulty import filter_asks, max_tier_for_reps
 from engine.scheduler import policy, retry, store
 from engine.tracing import infer as dkt_infer
@@ -173,12 +173,7 @@ def get_next(session_id: int) -> NextOut:
         ask, _ = pick_ask(eligible_asks)
         problem_seed = secrets.randbelow(2**31)
         problem = generate(generator_spec["kind"], ask, generator_spec["params"], problem_seed)
-        correct_answer_value = problem.correct_answer
-        correct_answer_str = (
-            f"{correct_answer_value:.6f}"
-            if isinstance(correct_answer_value, (int, float))
-            else str(correct_answer_value)
-        )
+        correct_answer_str = answer_key(problem)
         item_id = dao.log_shown(
             session_id=session_id,
             concept_id=concept.id,
@@ -526,12 +521,7 @@ def start_mock_exam(n: int = 30) -> dict:
         ask, _ = pick_ask(generator_spec["params"]["ask"])
         problem_seed = secrets.randbelow(2**31)
         problem = generate(generator_spec["kind"], ask, generator_spec["params"], problem_seed)
-        correct_answer_value = problem.correct_answer
-        correct_answer_str = (
-            f"{correct_answer_value:.6f}"
-            if isinstance(correct_answer_value, (int, float))
-            else str(correct_answer_value)
-        )
+        correct_answer_str = answer_key(problem)
         item_id = dao.log_shown(
             session_id=session_id,
             concept_id=concept.id,
@@ -607,18 +597,13 @@ def grade_mock_exam(body: MockExamGradeIn) -> dict:
     }
 
 
-def _grade_answer(user_answer: str, correct_answer: str, tolerance: float = 1e-3) -> bool:
-    """Exact string match (MC) or float within tolerance (numeric).
-
-    Tolerance 1e-3 matches SOA FM grading convention: answers rounded to 4 decimal places
-    are accepted if within 0.001 of the stored value.
-    """
+def _grade_answer(user_answer: str, correct_answer: str) -> bool:
+    """Whether the chosen option is the right one. The same number written differently counts."""
     if user_answer.strip() == correct_answer.strip():
         return True
     try:
-        return abs(float(user_answer) - float(correct_answer)) <= tolerance
+        return float(user_answer) == float(correct_answer)
     except ValueError:
-        # Non-numeric MC answer that didn't match exactly -> wrong.
         return False
 
 

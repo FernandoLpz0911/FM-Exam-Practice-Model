@@ -20,10 +20,15 @@ class TestGradeAnswer:
 
         assert _grade_answer("A", "B") is False
 
-    def test_float_within_tolerance(self):
+    def test_same_number_written_differently(self):
         from engine.main import _grade_answer
 
-        assert _grade_answer("1000.0005", "1000.0000") is True
+        assert _grade_answer("0.05", "0.0500") is True
+
+    def test_close_is_not_right(self):
+        from engine.main import _grade_answer
+
+        assert _grade_answer("0.0872", "0.0873") is False
 
     def test_float_outside_tolerance(self):
         from engine.main import _grade_answer
