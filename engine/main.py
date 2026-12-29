@@ -21,6 +21,7 @@ from engine.config import (
     DIFFICULTY_TIER3_REPS,
     DKT_MIN_AUC,
     DKT_MIN_INTERACTIONS,
+    SECONDS_PER_QUESTION,
 )
 from engine.db import dao
 from engine.db.connection import get_connection, init_db
@@ -437,12 +438,13 @@ def get_timing() -> list[dict]:
         rows = conn.execute(
             """
             SELECT concept_id, COUNT(*) AS n, AVG(elapsed_ms) AS avg_ms,
-                   SUM(CASE WHEN elapsed_ms > 360000 THEN 1 ELSE 0 END) AS n_over
+                   SUM(CASE WHEN elapsed_ms > ? THEN 1 ELSE 0 END) AS n_over
             FROM interaction
             WHERE elapsed_ms IS NOT NULL AND elapsed_ms > 0
               AND user_answer IS NOT NULL
             GROUP BY concept_id ORDER BY avg_ms DESC
-            """
+            """,
+            (SECONDS_PER_QUESTION * 1000,),
         ).fetchall()
     concepts = {c.id: c.name for c in dao.get_all_concepts()}
     return [

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import katex from 'katex'
 import { api } from '../api'
+import { SECONDS_PER_QUESTION } from '../exam'
 import type { AnswerOut, NextOut } from '../types'
 import './StudySession.css'
 
@@ -109,6 +110,8 @@ export default function StudySession() {
   const shownAt = useRef<number>(Date.now())
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const sessionClosedRef = useRef(false)
+  // Set while an answer is being graded, so pressing Enter twice does not send it twice
+  const sendingRef = useRef(false)
 
   const doCloseSession = useCallback((sid: number) => {
     if (sessionClosedRef.current) return
@@ -174,7 +177,8 @@ export default function StudySession() {
   }
 
   const handleSubmit = useCallback(async () => {
-    if (!problem?.item_id || selected === null || sessionId === null) return
+    if (!problem?.item_id || selected === null || sessionId === null || sendingRef.current) return
+    sendingRef.current = true
     const elapsed = Date.now() - shownAt.current
     try {
       const result = await api.postAnswer(problem.item_id, selected, elapsed)
@@ -183,11 +187,14 @@ export default function StudySession() {
     } catch (e) {
       setError(String(e))
       setPhase('error')
+    } finally {
+      sendingRef.current = false
     }
   }, [problem, selected, sessionId])
 
   const handleColdSubmit = useCallback(async () => {
-    if (!problem?.item_id || sessionId === null) return
+    if (!problem?.item_id || sessionId === null || sendingRef.current) return
+    sendingRef.current = true
     const elapsed = Date.now() - shownAt.current
     if (coldSelected !== null) {
       try {
@@ -206,6 +213,7 @@ export default function StudySession() {
         setColdCorrectAnswer(sol.correct_answer)
       } catch { /* no solution available */ }
     }
+    sendingRef.current = false
     setPhase('intro')
   }, [problem, coldSelected, sessionId])
 
@@ -251,6 +259,14 @@ export default function StudySession() {
   // Keyboard shortcuts: A/B/C/D to pick a choice, Enter to submit or advance
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Leave shortcuts like Ctrl+C alone
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      // Enter on a focused button or link already presses it. On a choice it submits instead
+      const focused = e.target instanceof Element ? e.target.closest('button, a, summary') : null
+      if (e.key === 'Enter' && focused) {
+        if (!focused.matches('.btn-choice')) return
+        e.preventDefault()
+      }
       if (phase === 'cold_attempt' && problem?.choices) {
         const idx = ['a', 'b', 'c', 'd'].indexOf(e.key.toLowerCase())
         if (idx !== -1 && idx < problem.choices.length) {
@@ -396,10 +412,10 @@ export default function StudySession() {
   }
 
   const timerStr = `${Math.floor(elapsedS / 60)}:${String(elapsedS % 60).padStart(2, '0')}`
-  const timerCls = elapsedS > 360 ? 'ss-timer danger' : elapsedS > 180 ? 'ss-timer warning' : 'ss-timer'
+  const timerCls = elapsedS > SECONDS_PER_QUESTION ? 'ss-timer danger' : elapsedS > SECONDS_PER_QUESTION / 2 ? 'ss-timer warning' : 'ss-timer'
   const timeTakenS = Math.floor((Date.now() - shownAt.current) / 1000)
   const timeTakenStr = `${Math.floor(timeTakenS / 60)}:${String(timeTakenS % 60).padStart(2, '0')}`
-  const timeTakenCls = timeTakenS > 360 ? 'ss-time-taken danger' : timeTakenS > 180 ? 'ss-time-taken warning' : 'ss-time-taken'
+  const timeTakenCls = timeTakenS > SECONDS_PER_QUESTION ? 'ss-time-taken danger' : timeTakenS > SECONDS_PER_QUESTION / 2 ? 'ss-time-taken warning' : 'ss-time-taken'
 
   return (
     <div className="ss-wrap">
@@ -489,7 +505,7 @@ export default function StudySession() {
             {feedback.is_correct === null && `Reviewed. Answer: ${correct}`}
           </div>
           <div className={timeTakenCls}>
-            {timeTakenStr}{timeTakenS > 360 ? ' (over the 6 minute exam target)' : timeTakenS > 180 ? ' (approaching the limit)' : ''}
+            {timeTakenStr}{timeTakenS > SECONDS_PER_QUESTION ? ` (over the ${SECONDS_PER_QUESTION / 60} minute exam target)` : timeTakenS > SECONDS_PER_QUESTION / 2 ? ' (approaching the limit)' : ''}
           </div>
 
           {feedback.note && (

@@ -481,6 +481,26 @@ def test_get_analytics_timing_with_data(api_client):
     assert any(r["concept_id"] == "tvm" for r in rows)
 
 
+def test_timing_uses_the_real_exam_pace(api_client):
+    from engine.db import dao
+
+    sid, _ = dao.create_session()
+    # The real exam gives 5 minutes per question.
+    for elapsed_ms in (299_000, 301_000):
+        item_id = dao.log_shown(
+            session_id=sid,
+            concept_id="tvm",
+            problem_kind="k",
+            params_json="{}",
+            correct_answer="1",
+        )
+        dao.log_answered(
+            item_id=item_id, user_answer="1", is_correct=True, grade=3, elapsed_ms=elapsed_ms
+        )
+    rows = api_client.get("/analytics/timing").json()
+    assert next(r for r in rows if r["concept_id"] == "tvm")["pct_over_target"] == 50.0
+
+
 # /mock-exam/start  and  /mock-exam/grade
 
 

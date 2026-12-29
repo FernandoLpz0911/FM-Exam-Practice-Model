@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { SECONDS_PER_QUESTION } from '../exam'
 import type { CardState, DKTStatus, JournalStats, ReadinessOut, TimingEntry, TrainOut } from '../types'
 import './Dashboard.css'
 
@@ -274,7 +275,7 @@ export default function Dashboard() {
       {/* Timing Analytics */}
       {timing.length > 0 && (
         <section className="db-section">
-          <h2 className="db-heading">Speed per Concept <span className="db-heading-sub">target: under 6 min</span></h2>
+          <h2 className="db-heading">Speed per Concept <span className="db-heading-sub">target: under {SECONDS_PER_QUESTION / 60} min</span></h2>
           <div className="db-table-wrap">
             <table className="db-table">
               <thead>
@@ -288,8 +289,8 @@ export default function Dashboard() {
               </thead>
               <tbody>
                 {timing.map((entry) => {
-                  const cls = entry.avg_s > 360 ? 'timing-danger'
-                    : entry.avg_s > 180 ? 'timing-warning'
+                  const cls = entry.avg_s > SECONDS_PER_QUESTION ? 'timing-danger'
+                    : entry.avg_s > SECONDS_PER_QUESTION / 2 ? 'timing-warning'
                     : 'timing-ok'
                   const mins = Math.floor(entry.avg_s / 60)
                   const secs = String(Math.round(entry.avg_s % 60)).padStart(2, '0')
@@ -305,7 +306,7 @@ export default function Dashboard() {
                         <div className="db-timing-bar-wrap">
                           <div
                             className={`db-timing-bar ${cls}`}
-                            style={{ width: `${Math.min(100, (entry.avg_s / 360) * 100)}%` }}
+                            style={{ width: `${Math.min(100, (entry.avg_s / SECONDS_PER_QUESTION) * 100)}%` }}
                           />
                           <div className="db-timing-target" />
                         </div>

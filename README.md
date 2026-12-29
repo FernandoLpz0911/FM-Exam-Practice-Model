@@ -17,7 +17,7 @@ happens there. This repository is the single-exam version.
 - Review scheduling with FSRS. Topics you are likely to forget come back first, and new topics
   open once their prerequisites have been seen.
 - Question difficulty goes up as you review a topic more often.
-- Mock exam with 30 questions weighted by topic, and a dashboard with a readiness score.
+- Mock exam with 30 questions in 2.5 hours, weighted by topic, and a dashboard with a readiness score.
 - Knowledge tracing (optional). A small PyTorch LSTM can be trained on your answer history.
   It is used only after enough answers are logged and it passes a validation check.
 
@@ -42,6 +42,7 @@ Everything runs on your machine, and progress is saved in `data/app.db`.
 ```bash
 make test
 make lint
+cd frontend && npm test
 ```
 
 One test file, `tests/test_shipped_concepts.py`, asks every question type in the concept graph

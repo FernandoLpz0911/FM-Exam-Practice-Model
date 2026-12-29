@@ -22,3 +22,6 @@ PREREQUISITE_WARMTH_DAYS: int = int(os.getenv("PREREQUISITE_WARMTH_DAYS", "3"))
 # tier2 and tier3: easy + medium. At or above tier3: all difficulty levels.
 DIFFICULTY_TIER2_REPS: int = int(os.getenv("DIFFICULTY_TIER2_REPS", "3"))
 DIFFICULTY_TIER3_REPS: int = int(os.getenv("DIFFICULTY_TIER3_REPS", "6"))
+
+# The real exam gives 2.5 hours for 30 questions. Keep in sync with frontend/src/exam.ts.
+SECONDS_PER_QUESTION: int = 5 * 60
