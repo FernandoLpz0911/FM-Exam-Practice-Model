@@ -1,4 +1,5 @@
 """Problem generation framework: dataclass, registry, and shared MC helpers."""
+
 from __future__ import annotations
 
 import secrets
@@ -24,12 +25,35 @@ class Problem:
 
 _generators: dict[str, Callable] = {}
 
+_COMPOUNDING_LABELS = {
+    1: "annually",
+    2: "semiannually",
+    4: "quarterly",
+    12: "monthly",
+    52: "weekly",
+    365: "daily",
+}
+
+
+def compounding_label(times_per_year: int) -> str:
+    """Return the usual English name for a compounding frequency, e.g. 4 -> 'quarterly'."""
+    return _COMPOUNDING_LABELS.get(times_per_year, f"{times_per_year} times a year")
+
+
+def ordinal(number: int) -> str:
+    """Return number with its English suffix, e.g. 2 -> '2nd', 11 -> '11th'."""
+    if 11 <= number % 100 <= 13:
+        return f"{number}th"
+    return f"{number}{({1: 'st', 2: 'nd', 3: 'rd'}).get(number % 10, 'th')}"
+
 
 def register(kind: str) -> Callable:
     """Decorator that registers a generator function under the given kind key."""
+
     def decorator(fn: Callable) -> Callable:
         _generators[kind] = fn
         return fn
+
     return decorator
 
 
@@ -47,59 +71,65 @@ def list_kinds() -> list[str]:
 
 
 def pick_ask(ask_list: list[str]) -> tuple[str, int]:
-    """Pick an ask type at random. Returns (ask, ask_seed) — both must be logged."""
+    """Pick an ask type at random. Returns (ask, ask_seed), both must be logged."""
     ask_seed = secrets.randbelow(2**31)
     rng = np.random.default_rng(ask_seed)
     return str(rng.choice(ask_list)), ask_seed
 
 
 def make_mc_choices(
-    correct_answer: float,
-    distractor_values: list[float],
+    correct: float,
+    wrongs: list[float],
     rng: np.random.Generator,
     decimals: int = 4,
 ) -> list[str]:
-    """Combine the correct answer with up to 3 distractor values into 4 shuffled choices.
+    """Mix the correct answer with 3 wrong ones and return them in random order.
 
-    Deduplicates by formatted string (two distractors that round to the same
-    displayed value would otherwise produce a multiple-choice question with a
-    duplicate option). Falls back to random perturbations of the correct answer
-    if the caller supplied fewer than 3 distinct wrong answers.
-
-    NOTE: if fewer than 3 unique distractors can be produced even after 200
-    perturbation attempts (e.g. correct_answer == 0 and decimals is too coarse
-    to separate small perturbations), `candidates` stays short and the final
-    `all_choices[i]` lookup below will raise IndexError, since `rng.permutation(4)`
-    always yields indices 0-3 regardless of how many choices actually exist.
+    Random values near the answer fill in when there are not enough wrong ones. Options are kept
+    at least 3 units apart in the last decimal, so rounding a step early cannot land on a
+    different option.
     """
-    def format_choice(value: float) -> str:
-        return f"{value:.{decimals}f}"
 
-    correct_choice = format_choice(correct_answer)
-    distractor_choices: list[str] = []
+    def fmt(x: float) -> str:
+        return f"{x:.{decimals}f}"
 
-    for distractor in distractor_values:
-        formatted = format_choice(distractor)
-        if formatted != correct_choice and formatted not in distractor_choices:
-            distractor_choices.append(formatted)
-        if len(distractor_choices) == 3:
-            break
+    def too_close(option: str, other: str) -> bool:
+        if option == other:
+            return True
+        return decimals >= 3 and round(abs(float(option) - float(other)) * 10**decimals) < 3
 
-    # Caller-supplied distractors weren't enough (or weren't distinct after
-    # rounding) — perturb the correct answer by a magnitude proportional to its
-    # own size so the synthetic wrong answers stay plausible at any scale.
-    perturbation_scale = max(abs(correct_answer), 0.01)
+    options = [fmt(correct)]
+
+    def add(value: float) -> None:
+        option = fmt(value)
+        if not any(too_close(option, other) for other in options):
+            options.append(option)
+
+    for wrong in wrongs:
+        if len(options) < 4:
+            add(wrong)
+
+    scale = max(abs(correct), 0.01)
     attempts = 0
-    while len(distractor_choices) < 3 and attempts < 200:
-        perturbed_value = correct_answer + rng.uniform(-0.6, 0.6) * perturbation_scale
-        formatted = format_choice(perturbed_value)
-        if formatted != correct_choice and formatted not in distractor_choices:
-            distractor_choices.append(formatted)
+    while len(options) < 4 and attempts < 200:
+        value = correct + rng.uniform(-0.6, 0.6) * scale
+        # A probability or a price never has a negative option just because it is small.
+        if value * correct >= 0:
+            add(value)
         attempts += 1
 
-    all_choices = [correct_choice] + distractor_choices[:3]
-    shuffled_order = rng.permutation(4)
-    return [all_choices[i] for i in shuffled_order]
+    return [options[i] for i in rng.permutation(4)]
+
+
+def answer_key(problem: Problem) -> str:
+    """The option that is right, written exactly as it is shown.
+
+    Comparing numbers instead would accept a wrong option close to the answer, like 0.0872 for
+    0.0873.
+    """
+    if not problem.choices:
+        return f"{problem.correct_answer:.4f}"
+    return min(problem.choices, key=lambda c: abs(float(c) - problem.correct_answer))
 
 
 # FM submodule imports live in __init__.py to avoid circular imports.

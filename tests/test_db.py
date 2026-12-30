@@ -1,4 +1,5 @@
 """Tests for engine/db/connection.py and engine/db/dao.py."""
+
 from __future__ import annotations
 
 import sqlite3
@@ -10,16 +11,16 @@ import pytest
 
 def test_init_db_is_idempotent(isolated_db):
     from engine.db.connection import init_db
+
     init_db()  # second call must not raise
     init_db()  # third call too
 
 
 def test_get_connection_returns_row_factory(isolated_db):
     from engine.db.connection import get_connection
+
     with get_connection() as conn:
-        conn.execute(
-            "INSERT INTO session (started_at) VALUES (?)", ("2025-01-01T00:00:00",)
-        )
+        conn.execute("INSERT INTO session (started_at) VALUES (?)", ("2025-01-01T00:00:00",))
         row = conn.execute("SELECT * FROM session").fetchone()
     assert row["started_at"] == "2025-01-01T00:00:00"
 
@@ -40,6 +41,7 @@ def test_migrate_adds_theory_md_when_missing(tmp_path, monkeypatch):
     raw.close()
 
     from engine.db.connection import _migrate, get_connection
+
     with get_connection() as conn:
         _migrate(conn)
 
@@ -52,20 +54,23 @@ def test_migrate_adds_theory_md_when_missing(tmp_path, monkeypatch):
 def test_migrate_noop_when_column_present(isolated_db):
     """Migration must not fail when theory_md is already there."""
     from engine.db.connection import _migrate, get_connection
+
     with get_connection() as conn:
-        _migrate(conn)   # column already exists — must not raise
+        _migrate(conn)  # column already exists: must not raise
 
 
-# dao.py — concept queries
+# dao.py: concept queries
 
 
 def test_get_all_concepts_empty(isolated_db):
     from engine.db import dao
+
     assert dao.get_all_concepts() == []
 
 
 def test_get_all_concepts_with_data(seeded_db):
     from engine.db import dao
+
     concepts = dao.get_all_concepts()
     ids = {c.id for c in concepts}
     assert "tvm" in ids
@@ -74,6 +79,7 @@ def test_get_all_concepts_with_data(seeded_db):
 
 def test_get_concept_found(seeded_db):
     from engine.db import dao
+
     concept = dao.get_concept("tvm")
     assert concept is not None
     assert concept.name == "Time value of money"
@@ -84,6 +90,7 @@ def test_get_concept_found(seeded_db):
 
 def test_get_concept_with_prerequisites(seeded_db):
     from engine.db import dao
+
     concept = dao.get_concept("annuity")
     assert concept is not None
     assert "tvm" in concept.prerequisites
@@ -91,21 +98,24 @@ def test_get_concept_with_prerequisites(seeded_db):
 
 def test_get_concept_not_found(seeded_db):
     from engine.db import dao
+
     assert dao.get_concept("nonexistent") is None
 
 
 def test_get_concept_no_generator(seeded_db):
     from engine.db import dao
+
     concept = dao.get_concept("theory_only")
     assert concept is not None
     assert concept.generator is None
 
 
-# dao.py — session lifecycle
+# dao.py: session lifecycle
 
 
 def test_create_session(isolated_db):
     from engine.db import dao
+
     sid, started_at = dao.create_session()
     assert isinstance(sid, int)
     assert sid > 0
@@ -114,16 +124,18 @@ def test_create_session(isolated_db):
 
 def test_close_session(isolated_db):
     from engine.db import dao
+
     sid, _ = dao.create_session()
     ended = dao.close_session(sid)
     assert ended is not None
 
 
-# dao.py — interaction log
+# dao.py: interaction log
 
 
 def test_log_shown_and_retrieve(seeded_db):
     from engine.db import dao
+
     sid, _ = dao.create_session()
     item_id = dao.log_shown(
         session_id=sid,
@@ -144,6 +156,7 @@ def test_log_shown_and_retrieve(seeded_db):
 
 def test_log_shown_defaults(seeded_db):
     from engine.db import dao
+
     sid, _ = dao.create_session()
     item_id = dao.log_shown(session_id=sid, concept_id="tvm")
     assert dao.get_interaction_correct_answer(item_id) == "N/A"
@@ -151,6 +164,7 @@ def test_log_shown_defaults(seeded_db):
 
 def test_log_answered(seeded_db):
     from engine.db import dao
+
     sid, _ = dao.create_session()
     item_id = dao.log_shown(
         session_id=sid,
@@ -173,46 +187,59 @@ def test_log_answered(seeded_db):
 
 def test_get_interaction_concept_missing(isolated_db):
     from engine.db import dao
+
     assert dao.get_interaction_concept(99999) is None
 
 
 def test_get_interaction_correct_answer_missing(isolated_db):
     from engine.db import dao
+
     assert dao.get_interaction_correct_answer(99999) is None
 
 
 def test_get_interaction_details_missing(isolated_db):
     from engine.db import dao
+
     assert dao.get_interaction_details(99999) is None
 
 
 def test_get_interaction_history_empty(isolated_db):
     from engine.db import dao
+
     assert dao.get_interaction_history() == []
 
 
 def test_get_interaction_history_ordered(seeded_db):
     from engine.db import dao
+
     sid, _ = dao.create_session()
     for i in range(3):
-        iid = dao.log_shown(session_id=sid, concept_id="tvm", problem_kind="k:a", params_json="{}", correct_answer="1.0")
+        iid = dao.log_shown(
+            session_id=sid,
+            concept_id="tvm",
+            problem_kind="k:a",
+            params_json="{}",
+            correct_answer="1.0",
+        )
         dao.log_answered(iid, "1.0", True, 4, 0)
     hist = dao.get_interaction_history()
     assert len(hist) == 3
     assert all(cid == "tvm" for cid, _ in hist)
 
 
-# dao.py — sample exam + journal
+# dao.py: sample exam + journal
 
 
 def test_log_sample_exam(isolated_db):
     from engine.db import dao
+
     row_id = dao.log_sample_exam(score=0.75, n_questions=30, passing_score=0.70, notes="test")
     assert row_id > 0
 
 
 def test_get_sample_exams(isolated_db):
     from engine.db import dao
+
     dao.log_sample_exam(score=0.60)
     dao.log_sample_exam(score=0.80, n_questions=20, predicted=0.75)
     exams = dao.get_sample_exams()
@@ -222,6 +249,7 @@ def test_get_sample_exams(isolated_db):
 
 def test_get_journal_stats_empty(isolated_db):
     from engine.db import dao
+
     stats = dao.get_journal_stats()
     assert stats["total_answered"] == 0
     assert stats["accuracy"] == pytest.approx(0.0)
@@ -230,8 +258,11 @@ def test_get_journal_stats_empty(isolated_db):
 
 def test_get_journal_stats_with_data(seeded_db):
     from engine.db import dao
+
     sid, _ = dao.create_session()
-    iid = dao.log_shown(session_id=sid, concept_id="tvm", problem_kind="k:a", params_json="{}", correct_answer="1.0")
+    iid = dao.log_shown(
+        session_id=sid, concept_id="tvm", problem_kind="k:a", params_json="{}", correct_answer="1.0"
+    )
     dao.log_answered(iid, "1.0", True, 4, 3_600_000)
     dao.close_session(sid)
     stats = dao.get_journal_stats()
@@ -245,9 +276,12 @@ def test_get_journal_stats_with_data(seeded_db):
 
 def test_count_answered_interactions(seeded_db):
     from engine.db import dao
+
     assert dao.count_answered_interactions() == 0
     sid, _ = dao.create_session()
-    iid = dao.log_shown(session_id=sid, concept_id="tvm", problem_kind="k:a", params_json="{}", correct_answer="1.0")
+    iid = dao.log_shown(
+        session_id=sid, concept_id="tvm", problem_kind="k:a", params_json="{}", correct_answer="1.0"
+    )
     dao.log_answered(iid, "1.0", True, 4, 0)
     assert dao.count_answered_interactions() == 1
 
@@ -257,5 +291,6 @@ def test_init_db_no_directory(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("DB_PATH", "nodirtest.db")
     from engine.db.connection import init_db
+
     init_db()
     assert (tmp_path / "nodirtest.db").exists()

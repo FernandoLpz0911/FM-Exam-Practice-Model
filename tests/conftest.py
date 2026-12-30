@@ -4,6 +4,7 @@ Every test that touches SQLite gets an isolated temp DB via the
 ``isolated_db`` / ``seeded_db`` / ``api_client`` fixture chain.
 The in-memory retry queue is cleared automatically before/after every test.
 """
+
 from __future__ import annotations
 
 import json
@@ -12,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-import engine.generation  # noqa: F401 — registers all generator kinds
+import engine.generation  # noqa: F401  (registers all generator kinds)
 
 MINIMAL_CONCEPTS = [
     {
@@ -54,7 +55,7 @@ MINIMAL_CONCEPTS = [
         "name": "Theory card",
         "category": "interest",
         "exam_weight_tier": 1,
-        "summary": "No generator — pure theory",
+        "summary": "No generator; pure theory",
         "prerequisites": [],
         "generator": None,
     },
@@ -92,6 +93,7 @@ def _insert_concepts(db_path: Path) -> None:
 def clear_retry_queue():
     """Clear the in-memory retry queue before and after every test."""
     from engine.scheduler import retry
+
     retry.clear()
     yield
     retry.clear()
@@ -103,6 +105,7 @@ def isolated_db(tmp_path, monkeypatch):
     db_file = tmp_path / "test.db"
     monkeypatch.setenv("DB_PATH", str(db_file))
     from engine.db.connection import init_db
+
     init_db()
     yield db_file
 
@@ -120,5 +123,6 @@ def api_client(seeded_db):
     from fastapi.testclient import TestClient
 
     from engine.main import app
+
     with TestClient(app, raise_server_exceptions=True) as client:
         yield client

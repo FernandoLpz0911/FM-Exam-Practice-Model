@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import katex from 'katex'
 import { api } from '../api'
+import { SECONDS_PER_QUESTION } from '../exam'
 import type { AnswerOut, NextOut } from '../types'
 import './StudySession.css'
 
-/** Render KaTeX math in text. Display ($$) runs before inline ($) to avoid partial matches. */
+/**
+ * Render KaTeX math in theory notes. Display ($$) runs before inline ($) to avoid partial matches.
+ * Theory only: questions and solution steps are plain text whose "$" means dollars.
+ */
 function renderMath(text: string): string {
   let out = text.replace(/\$\$([^$]+)\$\$/g, (_m, expr: string) => {
     try {
@@ -21,7 +25,7 @@ function renderMath(text: string): string {
 }
 
 /**
- * Hand-rolled Markdown → HTML converter. A dedicated lib is avoided so KaTeX
+ * Hand-rolled Markdown -> HTML converter. A dedicated lib is avoided so KaTeX
  * can run on each cell/line before the HTML is assembled.
  */
 function renderTheory(md: string): string {
@@ -106,6 +110,8 @@ export default function StudySession() {
   const shownAt = useRef<number>(Date.now())
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const sessionClosedRef = useRef(false)
+  // Set while an answer is being graded, so pressing Enter twice does not send it twice
+  const sendingRef = useRef(false)
 
   const doCloseSession = useCallback((sid: number) => {
     if (sessionClosedRef.current) return
@@ -132,7 +138,7 @@ export default function StudySession() {
         setProblem(next)
         shownAt.current = Date.now()
         if (next.is_new_concept && next.concept_id) {
-          // Fetch theory non-blocking — cold_attempt shows the problem first
+          // Fetch theory non-blocking: cold_attempt shows the problem first
           api.getConcept(next.concept_id)
             .then(concept => setTheoryMd(concept.theory_md ?? null))
             .catch(() => {})
@@ -171,7 +177,8 @@ export default function StudySession() {
   }
 
   const handleSubmit = useCallback(async () => {
-    if (!problem?.item_id || selected === null || sessionId === null) return
+    if (!problem?.item_id || selected === null || sessionId === null || sendingRef.current) return
+    sendingRef.current = true
     const elapsed = Date.now() - shownAt.current
     try {
       const result = await api.postAnswer(problem.item_id, selected, elapsed)
@@ -180,11 +187,14 @@ export default function StudySession() {
     } catch (e) {
       setError(String(e))
       setPhase('error')
+    } finally {
+      sendingRef.current = false
     }
   }, [problem, selected, sessionId])
 
   const handleColdSubmit = useCallback(async () => {
-    if (!problem?.item_id || sessionId === null) return
+    if (!problem?.item_id || sessionId === null || sendingRef.current) return
+    sendingRef.current = true
     const elapsed = Date.now() - shownAt.current
     if (coldSelected !== null) {
       try {
@@ -196,13 +206,14 @@ export default function StudySession() {
         // non-fatal: still show theory even if POST fails
       }
     } else {
-      // skipped — fetch full solution without grading
+      // skipped: fetch full solution without grading
       try {
         const sol = await api.getSolution(problem.item_id)
         setColdSolutionSteps(sol.steps)
         setColdCorrectAnswer(sol.correct_answer)
       } catch { /* no solution available */ }
     }
+    sendingRef.current = false
     setPhase('intro')
   }, [problem, coldSelected, sessionId])
 
@@ -248,6 +259,14 @@ export default function StudySession() {
   // Keyboard shortcuts: A/B/C/D to pick a choice, Enter to submit or advance
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Leave shortcuts like Ctrl+C alone
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      // Enter on a focused button or link already presses it. On a choice it submits instead
+      const focused = e.target instanceof Element ? e.target.closest('button, a, summary') : null
+      if (e.key === 'Enter' && focused) {
+        if (!focused.matches('.btn-choice')) return
+        e.preventDefault()
+      }
       if (phase === 'cold_attempt' && problem?.choices) {
         const idx = ['a', 'b', 'c', 'd'].indexOf(e.key.toLowerCase())
         if (idx !== -1 && idx < problem.choices.length) {
@@ -294,14 +313,11 @@ export default function StudySession() {
     return (
       <div className="ss-wrap">
         <div className="ss-cold-banner">
-          <div className="ss-cold-label">Cold attempt — new concept</div>
+          <div className="ss-cold-label">New concept</div>
           <h2 className="ss-cold-title">{problem?.concept_name}</h2>
           <p className="ss-cold-sub">Try the problem before seeing the theory. Doesn't count yet.</p>
         </div>
-        <div
-          className="ss-statement"
-          dangerouslySetInnerHTML={{ __html: renderMath(problem?.statement ?? '') }}
-        />
+        <div className="ss-statement">{problem?.statement}</div>
         {problem?.choices && (
           <div className="ss-choices">
             {problem.choices.map(c => (
@@ -336,8 +352,8 @@ export default function StudySession() {
           {coldFeedback
             ? <p className={`ss-intro-sub ${gotItRight ? 'ss-intro-correct' : 'ss-intro-wrong'}`}>
                 {gotItRight
-                  ? `✓ Correct on first try — answer: ${coldFeedback.correct_answer}`
-                  : `✗ Wrong — correct answer: ${coldFeedback.correct_answer}`}
+                  ? `✓ Correct on first try. Answer: ${coldFeedback.correct_answer}`
+                  : `✗ Wrong. Correct answer: ${coldFeedback.correct_answer}`}
               </p>
             : <p className="ss-intro-sub">Read through the material below, then start practicing.</p>
           }
@@ -345,7 +361,7 @@ export default function StudySession() {
         {theoryMd
           ? <details className="ss-intro-theory-details" open={!gotItRight}>
               <summary className="ss-intro-theory-summary">
-                {gotItRight ? '📖 Theory (you got it — optional review)' : '📖 Theory — review before practicing'}
+                {gotItRight ? 'Theory (you got it, optional review)' : 'Theory (review before practicing)'}
               </summary>
               <div dangerouslySetInnerHTML={{ __html: renderTheory(theoryMd) }} />
             </details>
@@ -354,15 +370,12 @@ export default function StudySession() {
         {coldSolutionSteps.length > 0 && (
           <details className="ss-solution" open={!gotItRight}>
             <summary>
-              Worked solution{coldCorrectAnswer ? ` — answer: ${coldCorrectAnswer}` : ''} ({coldSolutionSteps.length} steps)
+              Worked solution{coldCorrectAnswer ? `, answer: ${coldCorrectAnswer}` : ''} ({coldSolutionSteps.length} steps)
             </summary>
-            <div
-              className="ss-solution-question"
-              dangerouslySetInnerHTML={{ __html: renderMath(problem?.statement ?? '') }}
-            />
+            <div className="ss-solution-question">{problem?.statement}</div>
             <ol className="ss-steps">
               {coldSolutionSteps.map((step, i) => (
-                <li key={i} dangerouslySetInnerHTML={{ __html: renderMath(step) }} />
+                <li key={i}>{step}</li>
               ))}
             </ol>
           </details>
@@ -399,10 +412,10 @@ export default function StudySession() {
   }
 
   const timerStr = `${Math.floor(elapsedS / 60)}:${String(elapsedS % 60).padStart(2, '0')}`
-  const timerCls = elapsedS > 360 ? 'ss-timer danger' : elapsedS > 180 ? 'ss-timer warning' : 'ss-timer'
+  const timerCls = elapsedS > SECONDS_PER_QUESTION ? 'ss-timer danger' : elapsedS > SECONDS_PER_QUESTION / 2 ? 'ss-timer warning' : 'ss-timer'
   const timeTakenS = Math.floor((Date.now() - shownAt.current) / 1000)
   const timeTakenStr = `${Math.floor(timeTakenS / 60)}:${String(timeTakenS % 60).padStart(2, '0')}`
-  const timeTakenCls = timeTakenS > 360 ? 'ss-time-taken danger' : timeTakenS > 180 ? 'ss-time-taken warning' : 'ss-time-taken'
+  const timeTakenCls = timeTakenS > SECONDS_PER_QUESTION ? 'ss-time-taken danger' : timeTakenS > SECONDS_PER_QUESTION / 2 ? 'ss-time-taken warning' : 'ss-time-taken'
 
   return (
     <div className="ss-wrap">
@@ -413,7 +426,7 @@ export default function StudySession() {
         )}
       </div>
 
-      {/* Theory accordion — open first time, collapsed on repeat visits */}
+      {/* Theory accordion: open first time, collapsed on repeat visits */}
       {theoryMd && (
         <details
           className="ss-theory"
@@ -425,7 +438,7 @@ export default function StudySession() {
           }}
         >
           <summary className="ss-theory-summary">
-            📖 Learn: {problem.concept_name}
+            Learn: {problem.concept_name}
           </summary>
           <div
             className="ss-theory-body"
@@ -434,10 +447,7 @@ export default function StudySession() {
         </details>
       )}
 
-      <div
-        className="ss-statement"
-        dangerouslySetInnerHTML={{ __html: renderMath(problem.statement ?? '') }}
-      />
+      <div className="ss-statement">{problem.statement}</div>
 
       {problem.choices ? (
         <div className="ss-choices">
@@ -453,7 +463,7 @@ export default function StudySession() {
           ))}
         </div>
       ) : (
-        <p className="ss-hint">No choices — review concept, then continue.</p>
+        <p className="ss-hint">Review this concept, then continue.</p>
       )}
 
       {phase === 'question' && hintSteps.length > 0 && hintsShown > 0 && (
@@ -461,7 +471,7 @@ export default function StudySession() {
           <div className="ss-hint-label">Hint ({hintsShown}/{hintSteps.length})</div>
           <ol className="ss-hint-steps">
             {hintSteps.slice(0, hintsShown).map((step, i) => (
-              <li key={i} dangerouslySetInnerHTML={{ __html: renderMath(step) }} />
+              <li key={i}>{step}</li>
             ))}
           </ol>
         </div>
@@ -491,11 +501,11 @@ export default function StudySession() {
         <div className="ss-feedback">
           <div className={`ss-verdict ${feedback.is_correct ? 'correct' : feedback.is_correct === false ? 'wrong' : 'neutral'}`}>
             {feedback.is_correct === true && '✓ Correct'}
-            {feedback.is_correct === false && `✗ Wrong — answer: ${correct}`}
-            {feedback.is_correct === null && `Reviewed — answer: ${correct}`}
+            {feedback.is_correct === false && `✗ Wrong. Answer: ${correct}`}
+            {feedback.is_correct === null && `Reviewed. Answer: ${correct}`}
           </div>
           <div className={timeTakenCls}>
-            ⏱ {timeTakenStr}{timeTakenS > 360 ? ' — over 6 min exam target' : timeTakenS > 180 ? ' — approaching limit' : ''}
+            {timeTakenStr}{timeTakenS > SECONDS_PER_QUESTION ? ` (over the ${SECONDS_PER_QUESTION / 60} minute exam target)` : timeTakenS > SECONDS_PER_QUESTION / 2 ? ' (approaching the limit)' : ''}
           </div>
 
           {feedback.note && (
@@ -507,16 +517,10 @@ export default function StudySession() {
           {feedback.solution_steps.length > 0 && (
             <details className="ss-solution" open={feedback.is_correct === false}>
               <summary>Worked solution ({feedback.solution_steps.length} steps)</summary>
-              <div
-                className="ss-solution-question"
-                dangerouslySetInnerHTML={{ __html: renderMath(problem.statement ?? '') }}
-              />
+              <div className="ss-solution-question">{problem.statement}</div>
               <ol className="ss-steps">
                 {feedback.solution_steps.map((step, i) => (
-                  <li
-                    key={i}
-                    dangerouslySetInnerHTML={{ __html: renderMath(step) }}
-                  />
+                  <li key={i}>{step}</li>
                 ))}
               </ol>
             </details>

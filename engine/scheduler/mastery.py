@@ -23,13 +23,14 @@ def is_introduced(concept_id: str) -> bool:
 def unlocked_concepts(concepts: list[Concept]) -> list[Concept]:
     """Return concepts whose prerequisites have been introduced at least once.
 
-    Full mastery is not required to unlock dependents — one review is enough.
+    Full mastery is not required to unlock dependents; one review is enough.
     The scheduler's warmth multiplier handles prioritisation of warm prereqs.
     """
     introduced_by_id: dict[str, bool] = {
         concept.id: is_introduced(concept.id) for concept in concepts
     }
     return [
-        concept for concept in concepts
+        concept
+        for concept in concepts
         if all(introduced_by_id.get(prereq_id, False) for prereq_id in concept.prerequisites)
     ]

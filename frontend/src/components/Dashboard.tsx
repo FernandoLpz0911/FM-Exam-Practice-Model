@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { SECONDS_PER_QUESTION } from '../exam'
 import type { CardState, DKTStatus, JournalStats, ReadinessOut, TimingEntry, TrainOut } from '../types'
 import './Dashboard.css'
 
@@ -11,9 +12,9 @@ function stateTag(state: string) {
   return <span className={cls}>{state}</span>
 }
 
-/** Bar capped at 30 days — FSRS stability beyond 30d gets no visual distinction. */
+/** Bar capped at 30 days: FSRS stability beyond 30d gets no visual distinction. */
 function stabilityBar(stability: number | null) {
-  if (stability === null) return <span className="db-bar-empty">—</span>
+  if (stability === null) return <span className="db-bar-empty">none</span>
   const pct = Math.min(100, (stability / 30) * 100)
   return (
     <div className="db-bar-wrap" title={`${stability.toFixed(1)} days`}>
@@ -24,7 +25,7 @@ function stabilityBar(stability: number | null) {
 }
 
 function formatDue(due: string | null) {
-  if (!due) return <span className="muted">—</span>
+  if (!due) return <span className="muted">none</span>
   const d = new Date(due)
   const now = new Date()
   const diffH = (d.getTime() - now.getTime()) / 3_600_000
@@ -202,7 +203,7 @@ export default function Dashboard() {
             className="db-input"
             type="number"
             min="0" max="1" step="0.01"
-            placeholder="Score (0–1, e.g. 0.72)"
+            placeholder="Score (0-1, e.g. 0.72)"
             value={examScore}
             onChange={(e) => setExamScore(e.target.value)}
           />
@@ -274,7 +275,7 @@ export default function Dashboard() {
       {/* Timing Analytics */}
       {timing.length > 0 && (
         <section className="db-section">
-          <h2 className="db-heading">Speed per Concept <span className="db-heading-sub">target: under 6 min</span></h2>
+          <h2 className="db-heading">Speed per Concept <span className="db-heading-sub">target: under {SECONDS_PER_QUESTION / 60} min</span></h2>
           <div className="db-table-wrap">
             <table className="db-table">
               <thead>
@@ -288,8 +289,8 @@ export default function Dashboard() {
               </thead>
               <tbody>
                 {timing.map((entry) => {
-                  const cls = entry.avg_s > 360 ? 'timing-danger'
-                    : entry.avg_s > 180 ? 'timing-warning'
+                  const cls = entry.avg_s > SECONDS_PER_QUESTION ? 'timing-danger'
+                    : entry.avg_s > SECONDS_PER_QUESTION / 2 ? 'timing-warning'
                     : 'timing-ok'
                   const mins = Math.floor(entry.avg_s / 60)
                   const secs = String(Math.round(entry.avg_s % 60)).padStart(2, '0')
@@ -299,13 +300,13 @@ export default function Dashboard() {
                       <td className={`mono ${cls}`}>{mins}:{secs}</td>
                       <td className="mono">{entry.n_answered}</td>
                       <td className={`mono ${entry.pct_over_target > 0 ? cls : ''}`}>
-                        {entry.pct_over_target > 0 ? `${entry.pct_over_target}%` : '—'}
+                        {entry.pct_over_target > 0 ? `${entry.pct_over_target}%` : 'none'}
                       </td>
                       <td>
                         <div className="db-timing-bar-wrap">
                           <div
                             className={`db-timing-bar ${cls}`}
-                            style={{ width: `${Math.min(100, (entry.avg_s / 360) * 100)}%` }}
+                            style={{ width: `${Math.min(100, (entry.avg_s / SECONDS_PER_QUESTION) * 100)}%` }}
                           />
                           <div className="db-timing-target" />
                         </div>

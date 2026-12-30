@@ -1,4 +1,5 @@
-"""Tests for engine/scheduler/retry.py — in-memory retry queue."""
+"""Tests for engine/scheduler/retry.py, in-memory retry queue."""
+
 from __future__ import annotations
 
 from engine.scheduler import retry

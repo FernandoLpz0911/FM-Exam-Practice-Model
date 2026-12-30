@@ -1,4 +1,4 @@
-"""FM readiness score: DKT P(correct) × category bands × tiers → 0–1.
+"""FM readiness score: DKT P(correct) × category bands × tiers -> 0-1.
 
 Formula:
     readiness = Σ_category  band_weight(c) ·
@@ -7,6 +7,7 @@ Formula:
 
 When DKT is inactive, falls back to FSRS retrievability per concept.
 """
+
 from __future__ import annotations
 
 import json
@@ -15,15 +16,25 @@ from datetime import datetime, timezone
 from engine.db.connection import get_connection
 from engine.db.dao import Concept
 
-# SOA Exam FM approximate topic weights (sum ≈ 1.0)
+# Inside the ranges of the February 2027 Exam FM syllabus. A test keeps them there.
+# Derivatives left the syllabus, so those topics are only for practice.
 BAND_WEIGHT: dict[str, float] = {
-    "interest":    0.25,
-    "annuity":     0.15,
-    "loan":        0.10,
-    "bond":        0.10,
-    "duration":    0.15,
-    "derivatives": 0.25,
+    "interest": 0.10,  # 5 to 15%
+    "annuity": 0.25,  # 20 to 30%
+    "loan": 0.20,  # 15 to 25%
+    "bond": 0.20,  # 15 to 25%
+    "duration": 0.25,  # 20 to 30%, with yield rates and spot and forward rates
 }
+
+
+def questions_per_category(n: int) -> dict[str, int]:
+    """Split n mock questions by syllabus weight. The parts always add up to n."""
+    exact = {cat: n * weight / sum(BAND_WEIGHT.values()) for cat, weight in BAND_WEIGHT.items()}
+    counts = {cat: int(share) for cat, share in exact.items()}
+    largest_left_over = sorted(exact, key=lambda cat: counts[cat] - exact[cat])
+    for cat in largest_left_over[: n - sum(counts.values())]:
+        counts[cat] += 1
+    return counts
 
 
 def _fsrs_p_correct(concept_id: str) -> float:
@@ -47,7 +58,7 @@ def compute_readiness(
     concepts: list[Concept],
     p_correct: dict[str, float] | None = None,
 ) -> tuple[float, dict]:
-    """Compute the readiness score (0–1) and per-category detail.
+    """Compute the readiness score (0-1) and per-category detail.
 
     Args:
         concepts:  all Concept objects (from dao.get_all_concepts())
@@ -62,7 +73,7 @@ def compute_readiness(
         concepts_by_category.setdefault(concept.category, []).append(concept)
 
     # If none of the loaded concepts' categories appear in BAND_WEIGHT, there's
-    # nothing to weight against — this is the failure mode that silently zeroed
+    # nothing to weight against: this is the failure mode that silently zeroed
     # out FM readiness when BAND_WEIGHT still held P-exam category names.
     total_weight = sum(BAND_WEIGHT.get(category, 0.0) for category in concepts_by_category)
     if total_weight <= 0:
@@ -88,10 +99,13 @@ def compute_readiness(
             else:
                 p_correct_value = _fsrs_p_correct(concept.id)
             category_score += concept.exam_weight_tier * p_correct_value
-            concept_detail.append({
-                "id": concept.id, "name": concept.name,
-                "p_correct": round(p_correct_value, 4),
-            })
+            concept_detail.append(
+                {
+                    "id": concept.id,
+                    "name": concept.name,
+                    "p_correct": round(p_correct_value, 4),
+                }
+            )
 
         # Normalize by total tier weight so each category's score is itself a
         # weighted average in [0,1], independent of how many concepts it has.
@@ -121,9 +135,7 @@ def get_snapshots(limit: int = 200) -> list[dict]:
     """Return recent readiness snapshots (oldest first)."""
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT id, taken_at, score FROM readiness_snapshot "
-            "ORDER BY id DESC LIMIT ?",
+            "SELECT id, taken_at, score FROM readiness_snapshot ORDER BY id DESC LIMIT ?",
             (limit,),
         ).fetchall()
-    return [{"id": r["id"], "taken_at": r["taken_at"], "score": r["score"]}
-            for r in reversed(rows)]
+    return [{"id": r["id"], "taken_at": r["taken_at"], "score": r["score"]} for r in reversed(rows)]

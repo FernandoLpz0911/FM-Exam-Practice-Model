@@ -1,8 +1,9 @@
-"""FastAPI application — HTTP entry point for the FM Exam engine.
+"""FastAPI application: HTTP entry point for the FM Exam engine.
 
 Mirrors the P engine structure. Runs on port 8001 to avoid conflict with
 the P engine (port 8000). Categories: interest, annuity, loan, bond, duration, derivatives.
 """
+
 import json
 import secrets
 from contextlib import asynccontextmanager
@@ -20,12 +21,13 @@ from engine.config import (
     DIFFICULTY_TIER3_REPS,
     DKT_MIN_AUC,
     DKT_MIN_INTERACTIONS,
+    SECONDS_PER_QUESTION,
 )
 from engine.db import dao
 from engine.db.connection import get_connection, init_db
 from engine.feedback.compose import compose_feedback
 from engine.feedback.solve import solve as _solve
-from engine.generation.base import generate, pick_ask
+from engine.generation.base import answer_key, generate, pick_ask
 from engine.generation.difficulty import filter_asks, max_tier_for_reps
 from engine.scheduler import policy, retry, store
 from engine.tracing import infer as dkt_infer
@@ -38,13 +40,11 @@ async def _lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(
-    title="Exam FM Engine", version="0.1.0", lifespan=_lifespan
-)
+app = FastAPI(title="Exam FM Engine", version="0.1.0", lifespan=_lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5174"],   # FM frontend on 5174
+    allow_origins=["http://localhost:5174"],  # FM frontend on 5174
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -91,8 +91,7 @@ def get_concepts() -> dict:
     """Return all concept nodes and prerequisite edges."""
     concepts = dao.get_all_concepts()
     edges = [
-        {"concept_id": c.id, "prereq_id": prereq}
-        for c in concepts for prereq in c.prerequisites
+        {"concept_id": c.id, "prereq_id": prereq} for c in concepts for prereq in c.prerequisites
     ]
     return {
         "nodes": [
@@ -146,14 +145,17 @@ def get_next(session_id: int) -> NextOut:
         history = dao.get_interaction_history()
         dkt_predictions = dkt_infer.predict(history)
         if dkt_predictions:
-            # Invert P(correct) so higher weakness → concept needs more practice.
+            # Invert P(correct) so higher weakness -> concept needs more practice.
             weakness = {cid: 1.0 - p for cid, p in dkt_predictions.items()}
 
     concept = policy.next_concept(weakness=weakness)
     if concept is None:
         return NextOut(
-            item_id=None, concept_id=None, concept_name=None,
-            statement=None, choices=None,
+            item_id=None,
+            concept_id=None,
+            concept_name=None,
+            statement=None,
+            choices=None,
             message="No concepts due. Check back later.",
         )
 
@@ -169,14 +171,9 @@ def get_next(session_id: int) -> NextOut:
             generator_spec["kind"], generator_spec["params"]["ask"], max_difficulty_tier
         )
         ask, _ = pick_ask(eligible_asks)
-        problem_seed = secrets.randbelow(2 ** 31)
+        problem_seed = secrets.randbelow(2**31)
         problem = generate(generator_spec["kind"], ask, generator_spec["params"], problem_seed)
-        correct_answer_value = problem.correct_answer
-        correct_answer_str = (
-            f"{correct_answer_value:.6f}"
-            if isinstance(correct_answer_value, (int, float))
-            else str(correct_answer_value)
-        )
+        correct_answer_str = answer_key(problem)
         item_id = dao.log_shown(
             session_id=session_id,
             concept_id=concept.id,
@@ -201,7 +198,7 @@ def get_next(session_id: int) -> NextOut:
         item_id=item_id,
         concept_id=concept.id,
         concept_name=concept.name,
-        statement=f"{concept.name} — {concept.summary or '(review this concept)'}",
+        statement=f"{concept.name}: {concept.summary or '(review this concept)'}",
         choices=None,
         message=None,
         is_new_concept=is_new_concept,
@@ -217,30 +214,29 @@ def post_answer(body: AnswerIn) -> AnswerOut:
 
     correct_answer_str = dao.get_interaction_correct_answer(body.item_id)
 
-    if body.grade is not None:
-        if body.grade not in (1, 2, 3, 4):
-            raise HTTPException(status_code=422, detail="grade must be 1–4")
-        grade = body.grade
-        is_correct = None
-    elif correct_answer_str and correct_answer_str != "N/A":
+    if body.grade is not None and body.grade not in (1, 2, 3, 4):
+        raise HTTPException(status_code=422, detail="grade must be 1-4")
+
+    if correct_answer_str and correct_answer_str != "N/A":
+        # The answer decides the grade. A grade sent along with it is ignored.
         is_correct = _grade_answer(body.user_answer, correct_answer_str)
-        # FSRS rating: 3=Good (answered correctly), 1=Again (answered wrong).
         grade = 3 if is_correct else 1
     else:
         is_correct = None
-        grade = 3
+        grade = body.grade or 3
 
-    card_state = store.get_or_create(concept_id)
-    updated = store.apply_rating(card_state, grade)
-    store.save(updated)
-
-    dao.log_answered(
+    # A double click or a retry gets the feedback again but counts once.
+    first_time = dao.log_answered(
         item_id=body.item_id,
         user_answer=body.user_answer or None,
         is_correct=is_correct,
         grade=grade,
         elapsed_ms=body.elapsed_ms,
     )
+    card_state = store.get_or_create(concept_id)
+    if first_time:
+        card_state = store.apply_rating(card_state, grade)
+        store.save(card_state)
 
     note: str | None = None
     solution_steps: list[str] = []
@@ -252,9 +248,9 @@ def post_answer(body: AnswerIn) -> AnswerOut:
         )
         note = feedback["note"]
         solution_steps = feedback["solution_steps"]
-        if is_correct is False:
+        if is_correct is False and first_time:
             # Enqueue missed (kind, ask) so the scheduler replays it before
-            # moving on — immediate error-correction reinforces the skill.
+            # moving on: immediate error-correction reinforces the skill.
             retry.enqueue(concept_id, kind, ask)
 
     return AnswerOut(
@@ -262,7 +258,7 @@ def post_answer(body: AnswerIn) -> AnswerOut:
         correct_answer=correct_answer_str,
         note=note,
         solution_steps=solution_steps,
-        next_review_at=updated.due.isoformat() if updated.due else "",
+        next_review_at=card_state.due.isoformat() if card_state.due else "",
     )
 
 
@@ -330,15 +326,17 @@ def get_state() -> dict:
     states = []
     for concept in concepts:
         card_state = store.get_or_create(concept.id)
-        states.append({
-            "concept_id": concept.id,
-            "concept_name": concept.name,
-            "reps": card_state.reps,
-            "lapses": card_state.lapses,
-            "stability": card_state.stability,
-            "due": card_state.due.isoformat() if card_state.due else None,
-            "state": card_state.state,
-        })
+        states.append(
+            {
+                "concept_id": concept.id,
+                "concept_name": concept.name,
+                "reps": card_state.reps,
+                "lapses": card_state.lapses,
+                "stability": card_state.stability,
+                "due": card_state.due.isoformat() if card_state.due else None,
+                "state": card_state.state,
+            }
+        )
     return {"states": states}
 
 
@@ -377,6 +375,7 @@ def get_readiness_history() -> dict:
 @app.get("/readiness/chart/timeline")
 def get_chart_timeline() -> object:
     from fastapi.responses import Response
+
     png = charts.readiness_over_time(readiness_mod.get_snapshots())
     return Response(content=png, media_type="image/png")
 
@@ -384,6 +383,7 @@ def get_chart_timeline() -> object:
 @app.get("/readiness/chart/category")
 def get_chart_category() -> object:
     from fastapi.responses import Response
+
     concepts = dao.get_all_concepts()
     p_correct = None
     if dkt_infer.dkt_is_active():
@@ -409,8 +409,11 @@ def post_sample_exam(body: SampleExamIn) -> dict:
             score, _ = readiness_mod.compute_readiness(concepts, p_correct)
             predicted = score
     row_id = dao.log_sample_exam(
-        score=body.score, n_questions=body.n_questions,
-        passing_score=body.passing_score, predicted=predicted, notes=body.notes,
+        score=body.score,
+        n_questions=body.n_questions,
+        passing_score=body.passing_score,
+        predicted=predicted,
+        notes=body.notes,
     )
     return {"id": row_id, "predicted": predicted}
 
@@ -429,12 +432,13 @@ def get_timing() -> list[dict]:
         rows = conn.execute(
             """
             SELECT concept_id, COUNT(*) AS n, AVG(elapsed_ms) AS avg_ms,
-                   SUM(CASE WHEN elapsed_ms > 360000 THEN 1 ELSE 0 END) AS n_over
+                   SUM(CASE WHEN elapsed_ms > ? THEN 1 ELSE 0 END) AS n_over
             FROM interaction
             WHERE elapsed_ms IS NOT NULL AND elapsed_ms > 0
               AND user_answer IS NOT NULL
             GROUP BY concept_id ORDER BY avg_ms DESC
-            """
+            """,
+            (SECONDS_PER_QUESTION * 1000,),
         ).fetchall()
     concepts = {c.id: c.name for c in dao.get_all_concepts()}
     return [
@@ -466,25 +470,7 @@ def start_mock_exam(n: int = 30) -> dict:
     session_id, _ = dao.create_session()
     concepts = [c for c in dao.get_all_concepts() if c.generator is not None]
 
-    # FM SOA category weights (approximate): interest/annuity/loan ~45%, bonds ~15%,
-    # duration/immunization ~15%, derivatives ~10%, theory/other ~15%
-    concepts_by_category: dict[str, list] = {
-        "interest": [], "annuity": [], "loan": [],
-        "bond": [], "duration": [], "derivatives": [],
-    }
-    for c in concepts:
-        if c.category in concepts_by_category:
-            concepts_by_category[c.category].append(c)
-
-    n_interest = round(n * 0.20)
-    n_annuity = round(n * 0.20)
-    n_loan = round(n * 0.10)
-    n_bond = round(n * 0.15)
-    n_duration = round(n * 0.15)
-    # Remainder goes to derivatives so total always equals n exactly.
-    n_derivatives = n - n_interest - n_annuity - n_loan - n_bond - n_duration
-
-    rng = np.random.default_rng(secrets.randbelow(2 ** 31))
+    rng = np.random.default_rng(secrets.randbelow(2**31))
 
     def _sample(pool: list, count: int) -> list:
         if not pool or count <= 0:
@@ -495,14 +481,9 @@ def start_mock_exam(n: int = 30) -> dict:
         sampled_indices = rng.choice(len(pool), size=count, replace=True, p=weights)
         return [pool[i] for i in sampled_indices]
 
-    selected = (
-        _sample(concepts_by_category["interest"], n_interest)
-        + _sample(concepts_by_category["annuity"], n_annuity)
-        + _sample(concepts_by_category["loan"], n_loan)
-        + _sample(concepts_by_category["bond"], n_bond)
-        + _sample(concepts_by_category["duration"], n_duration)
-        + _sample(concepts_by_category["derivatives"], n_derivatives)
-    )
+    selected = []
+    for category, count in readiness_mod.questions_per_category(n).items():
+        selected += _sample([c for c in concepts if c.category == category], count)
     # Shuffle so category clusters don't bias how students experience time pressure.
     rng.shuffle(selected)
 
@@ -510,14 +491,9 @@ def start_mock_exam(n: int = 30) -> dict:
     for concept in selected:
         generator_spec = concept.generator
         ask, _ = pick_ask(generator_spec["params"]["ask"])
-        problem_seed = secrets.randbelow(2 ** 31)
+        problem_seed = secrets.randbelow(2**31)
         problem = generate(generator_spec["kind"], ask, generator_spec["params"], problem_seed)
-        correct_answer_value = problem.correct_answer
-        correct_answer_str = (
-            f"{correct_answer_value:.6f}"
-            if isinstance(correct_answer_value, (int, float))
-            else str(correct_answer_value)
-        )
+        correct_answer_str = answer_key(problem)
         item_id = dao.log_shown(
             session_id=session_id,
             concept_id=concept.id,
@@ -526,14 +502,13 @@ def start_mock_exam(n: int = 30) -> dict:
             params_json=json.dumps(problem.params),
             correct_answer=correct_answer_str,
         )
-        problems.append({
-            "item_id": item_id,
-            "concept_id": concept.id,
-            "concept_name": concept.name,
-            "category": concept.category,
-            "statement": problem.statement,
-            "choices": problem.choices,
-        })
+        problems.append(
+            {
+                "item_id": item_id,
+                "statement": problem.statement,
+                "choices": problem.choices,
+            }
+        )
 
     return {"session_id": session_id, "problems": problems}
 
@@ -548,8 +523,11 @@ def grade_mock_exam(body: MockExamGradeIn) -> dict:
         concept_id = dao.get_interaction_concept(submission.item_id)
         is_correct = _grade_answer(submission.user_answer, stored_correct_answer or "")
         dao.log_answered(
-            item_id=submission.item_id, user_answer=submission.user_answer or None,
-            is_correct=is_correct, grade=3 if is_correct else 1, elapsed_ms=0,
+            item_id=submission.item_id,
+            user_answer=submission.user_answer or None,
+            is_correct=is_correct,
+            grade=3 if is_correct else 1,
+            elapsed_ms=0,
         )
         concept = dao.get_concept(concept_id or "")
         category = concept.category if concept else "unknown"
@@ -558,38 +536,45 @@ def grade_mock_exam(body: MockExamGradeIn) -> dict:
         by_category[category]["total"] += 1
         if is_correct:
             by_category[category]["correct"] += 1
-        results.append({
-            "item_id": submission.item_id, "correct_answer": stored_correct_answer,
-            "user_answer": submission.user_answer, "is_correct": is_correct,
-            "concept_id": concept_id,
-        })
+        results.append(
+            {
+                "item_id": submission.item_id,
+                "correct_answer": stored_correct_answer,
+                "user_answer": submission.user_answer,
+                "is_correct": is_correct,
+                "concept_id": concept_id,
+                "concept_name": concept.name if concept else "",
+            }
+        )
 
     n_total = len(results)
     n_correct = sum(1 for r in results if r["is_correct"])
     score = round(n_correct / n_total, 4) if n_total else 0.0
-    dao.log_sample_exam(
-        score=score, n_questions=n_total, passing_score=0.70,
-        notes=f"Timed mock exam — {body.elapsed_s}s",
-    )
-    dao.close_session(body.session_id)
+    if not dao.session_closed(body.session_id):  # sent twice, saved once
+        dao.log_sample_exam(
+            score=score,
+            n_questions=n_total,
+            passing_score=0.70,
+            notes=f"Timed mock exam: {body.elapsed_s}s",
+        )
+        dao.close_session(body.session_id)
     return {
-        "score": score, "n_correct": n_correct, "n_total": n_total,
-        "elapsed_s": body.elapsed_s, "by_category": by_category, "results": results,
+        "score": score,
+        "n_correct": n_correct,
+        "n_total": n_total,
+        "elapsed_s": body.elapsed_s,
+        "by_category": by_category,
+        "results": results,
     }
 
 
-def _grade_answer(user_answer: str, correct_answer: str, tolerance: float = 1e-3) -> bool:
-    """Exact string match (MC) or float within tolerance (numeric).
-
-    Tolerance 1e-3 matches SOA FM grading convention: answers rounded to 4 decimal places
-    are accepted if within 0.001 of the stored value.
-    """
+def _grade_answer(user_answer: str, correct_answer: str) -> bool:
+    """Whether the chosen option is the right one. The same number written differently counts."""
     if user_answer.strip() == correct_answer.strip():
         return True
     try:
-        return abs(float(user_answer) - float(correct_answer)) <= tolerance
+        return float(user_answer) == float(correct_answer)
     except ValueError:
-        # Non-numeric MC answer that didn't match exactly → wrong.
         return False
 
 

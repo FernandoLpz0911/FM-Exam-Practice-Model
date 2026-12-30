@@ -1,17 +1,18 @@
 """
 Concept-selection policy: picks the next concept to study.
 
-Entry point: next_concept(weakness) → Concept | None
+Entry point: next_concept(weakness) -> Concept | None
 
 Priority order
 --------------
-0. Retry queue — exact (kind, ask) of a recently missed problem.
-1. Overdue cards — ranked by weakness × exam_weight_tier.
+0. Retry queue: exact (kind, ask) of a recently missed problem.
+1. Overdue cards, ranked by weakness × exam_weight_tier.
    weakness = 1 − P(correct) from DKT when active, else FSRS retrievability urgency.
-2. Frontier (new) concepts — ranked by exam_weight_tier.
+2. Frontier (new) concepts, ranked by exam_weight_tier.
 
 Returns None when no concepts are due yet.
 """
+
 from __future__ import annotations
 
 import copy
@@ -31,10 +32,10 @@ def next_concept(
     """Select the highest-priority concept for the next study item.
 
     Priority order:
-      0. Retry queue — same (kind, ask) as a recently missed problem.
-      1. Overdue review cards — ranked by weakness × exam_weight_tier.
+      0. Retry queue: same (kind, ask) as a recently missed problem.
+      1. Overdue review cards, ranked by weakness × exam_weight_tier.
          weakness = 1 − P(correct) from DKT when active, else FSRS urgency.
-      2. New/frontier concepts — ranked by exam_weight_tier.
+      2. New/frontier concepts, ranked by exam_weight_tier.
 
     Returns None when everything is due in the future.
     """
@@ -70,10 +71,7 @@ def next_concept(
     if overdue:
         # Boost concepts whose prerequisites are still warm in memory;
         # penalise those whose dependency chain has gone cold.
-        scored = [
-            (score * _warmth_multiplier(concept, now), concept)
-            for score, concept in overdue
-        ]
+        scored = [(score * _warmth_multiplier(concept, now), concept) for score, concept in overdue]
         return max(scored, key=lambda x: x[0])[1]
     if frontier:
         return max(frontier, key=lambda x: x[0])[1]
@@ -131,4 +129,5 @@ def _pin_ask(concept: Concept, ask: str) -> Concept:
     pinned_generator = copy.deepcopy(concept.generator)
     pinned_generator["params"]["ask"] = [ask]
     from dataclasses import replace
+
     return replace(concept, generator=pinned_generator)

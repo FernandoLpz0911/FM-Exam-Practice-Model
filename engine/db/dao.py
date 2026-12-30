@@ -1,4 +1,5 @@
-"""Data-access layer — all SQLite reads/writes go through here."""
+"""Data-access layer: all SQLite reads/writes go through here."""
+
 from __future__ import annotations
 
 import json
@@ -29,11 +30,7 @@ def _row_to_concept(row: object, prereqs: list[str]) -> Concept:
         category=row["category"],
         exam_weight_tier=row["exam_weight_tier"],
         summary=row["summary"],
-        generator=(
-            json.loads(row["generator_json"])
-            if row["generator_json"]
-            else None
-        ),
+        generator=(json.loads(row["generator_json"]) if row["generator_json"] else None),
         prerequisites=prereqs,
         theory_md=row["theory_md"] if "theory_md" in row.keys() else None,
     )
@@ -42,29 +39,20 @@ def _row_to_concept(row: object, prereqs: list[str]) -> Concept:
 def get_all_concepts() -> list[Concept]:
     """Return all concepts with prerequisite lists. Two queries total."""
     with get_connection() as conn:
-        concept_rows = conn.execute(
-            "SELECT * FROM concept ORDER BY id"
-        ).fetchall()
-        prereq_rows = conn.execute(
-            "SELECT * FROM concept_prereq"
-        ).fetchall()
+        concept_rows = conn.execute("SELECT * FROM concept ORDER BY id").fetchall()
+        prereq_rows = conn.execute("SELECT * FROM concept_prereq").fetchall()
 
     prereqs_by_concept_id: dict[str, list[str]] = {}
     for row in prereq_rows:
         prereqs_by_concept_id.setdefault(row["concept_id"], []).append(row["prereq_id"])
 
-    return [
-        _row_to_concept(row, prereqs_by_concept_id.get(row["id"], []))
-        for row in concept_rows
-    ]
+    return [_row_to_concept(row, prereqs_by_concept_id.get(row["id"], [])) for row in concept_rows]
 
 
 def get_concept(concept_id: str) -> Concept | None:
     """Return a single concept with prerequisites, or None if not found."""
     with get_connection() as conn:
-        row = conn.execute(
-            "SELECT * FROM concept WHERE id = ?", (concept_id,)
-        ).fetchone()
+        row = conn.execute("SELECT * FROM concept WHERE id = ?", (concept_id,)).fetchone()
         if row is None:
             return None
         prereq_rows = conn.execute(
@@ -79,9 +67,7 @@ def create_session() -> tuple[int, str]:
     """Create a new study session. Returns (session_id, started_at ISO)."""
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as conn:
-        cursor = conn.execute(
-            "INSERT INTO session (started_at) VALUES (?)", (now,)
-        )
+        cursor = conn.execute("INSERT INTO session (started_at) VALUES (?)", (now,))
         return cursor.lastrowid, now
 
 
@@ -94,6 +80,13 @@ def close_session(session_id: int) -> str:
             (now, session_id),
         )
     return now
+
+
+def session_closed(session_id: int) -> bool:
+    """Whether a session has already ended."""
+    with get_connection() as conn:
+        row = conn.execute("SELECT ended_at FROM session WHERE id = ?", (session_id,)).fetchone()
+    return row is not None and row["ended_at"] is not None
 
 
 def log_shown(
@@ -133,16 +126,16 @@ def log_answered(
     is_correct: bool | None,
     grade: int,
     elapsed_ms: int,
-) -> None:
-    """Update interaction row when student answers."""
+) -> bool:
+    """Save the first answer to a question. Returns False if it already had one."""
     now = datetime.now(timezone.utc).isoformat()
     with get_connection() as conn:
-        conn.execute(
+        cursor = conn.execute(
             """
             UPDATE interaction
             SET user_answer = ?, is_correct = ?, grade = ?,
                 elapsed_ms = ?, answered_at = ?
-            WHERE id = ?
+            WHERE id = ? AND answered_at IS NULL
             """,
             (
                 user_answer,
@@ -153,14 +146,13 @@ def log_answered(
                 item_id,
             ),
         )
+        return cursor.rowcount == 1
 
 
 def get_interaction_concept(item_id: int) -> str | None:
     """Return concept_id for a given interaction id."""
     with get_connection() as conn:
-        row = conn.execute(
-            "SELECT concept_id FROM interaction WHERE id = ?", (item_id,)
-        ).fetchone()
+        row = conn.execute("SELECT concept_id FROM interaction WHERE id = ?", (item_id,)).fetchone()
     return row["concept_id"] if row else None
 
 
@@ -202,10 +194,7 @@ def get_interaction_history(
             """,
             (limit,),
         ).fetchall()
-    return [
-        (row["concept_id"], bool(row["is_correct"]))
-        for row in reversed(rows)
-    ]
+    return [(row["concept_id"], bool(row["is_correct"])) for row in reversed(rows)]
 
 
 def log_sample_exam(
@@ -230,9 +219,7 @@ def log_sample_exam(
 def get_sample_exams() -> list[dict]:
     """Return all sample exam records, oldest first."""
     with get_connection() as conn:
-        rows = conn.execute(
-            "SELECT * FROM sample_exam ORDER BY id"
-        ).fetchall()
+        rows = conn.execute("SELECT * FROM sample_exam ORDER BY id").fetchall()
     return [dict(row) for row in rows]
 
 
@@ -240,8 +227,7 @@ def get_journal_stats() -> dict:
     """Aggregate study stats from the interaction log."""
     with get_connection() as conn:
         total_answered = conn.execute(
-            "SELECT COUNT(*) AS n FROM interaction "
-            "WHERE is_correct IS NOT NULL"
+            "SELECT COUNT(*) AS n FROM interaction WHERE is_correct IS NOT NULL"
         ).fetchone()["n"]
         total_correct = conn.execute(
             "SELECT COUNT(*) AS n FROM interaction WHERE is_correct = 1"
@@ -253,17 +239,12 @@ def get_journal_stats() -> dict:
             "SELECT COUNT(*) AS n FROM session WHERE ended_at IS NOT NULL"
         ).fetchone()["n"]
         concepts_touched = conn.execute(
-            "SELECT COUNT(DISTINCT concept_id) AS n FROM interaction "
-            "WHERE is_correct IS NOT NULL"
+            "SELECT COUNT(DISTINCT concept_id) AS n FROM interaction WHERE is_correct IS NOT NULL"
         ).fetchone()["n"]
     return {
         "total_answered": total_answered,
         "total_correct": total_correct,
-        "accuracy": (
-            round(total_correct / total_answered, 4)
-            if total_answered
-            else 0.0
-        ),
+        "accuracy": (round(total_correct / total_answered, 4) if total_answered else 0.0),
         "total_hours": round(total_ms / 3_600_000, 2),
         "sessions_completed": sessions_done,
         "concepts_touched": concepts_touched,
@@ -274,7 +255,6 @@ def count_answered_interactions() -> int:
     """Return total answered interactions (for DKT gate check)."""
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT COUNT(*) AS n FROM interaction "
-            "WHERE is_correct IS NOT NULL"
+            "SELECT COUNT(*) AS n FROM interaction WHERE is_correct IS NOT NULL"
         ).fetchone()
     return row["n"] if row else 0

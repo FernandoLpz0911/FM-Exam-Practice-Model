@@ -1,4 +1,5 @@
-"""P5.2 — DKT LSTM model (Piech et al., NeurIPS 2015)."""
+"""DKT LSTM model (Piech et al., NeurIPS 2015)."""
+
 from __future__ import annotations
 
 import torch
@@ -14,9 +15,8 @@ class DKT(nn.Module):
         dropout: float = 0.2,
     ) -> None:
         super().__init__()
-        self.n = n_concepts  # NOTE: stored but never read elsewhere — dead field
         # Input is a 2*n_concepts-wide one-hot vector per step (concept index,
-        # offset by n_concepts if the answer was correct — see
+        # offset by n_concepts if the answer was correct, see
         # engine/tracing/dataset.py:encode_sequence for the matching encoder).
         self.lstm = nn.LSTM(
             2 * n_concepts,
@@ -30,7 +30,7 @@ class DKT(nn.Module):
         self.out = nn.Linear(hidden, n_concepts)
 
     def forward(self, one_hot_input: torch.Tensor) -> torch.Tensor:
-        """one_hot_input: (B, T, 2M) → (B, T, M) predicted P(correct) per concept.
+        """one_hot_input: (B, T, 2M) -> (B, T, M) predicted P(correct) per concept.
 
         Sigmoid squashes each concept's output independently to (0,1), since
         P(correct) per concept isn't mutually exclusive across concepts.

@@ -1,9 +1,10 @@
-"""FSRS-5 core math — pure NumPy implementation.
+"""FSRS-5 core math: pure NumPy implementation.
 
 Implements the forgetting curve and interval formula from the FSRS spec.
 The stability update functions are left to the `fsrs` library (py-fsrs),
 which this module cross-tests against in tests/test_phase2.py.
 """
+
 from __future__ import annotations
 
 DECAY: float = -0.5
@@ -17,7 +18,7 @@ def retrievability(elapsed_days: float, stability: float) -> float:
     R(S, S) = 0.90 by definition of stability (that's what FACTOR is tuned for).
     """
     if stability <= 0:
-        # A concept with no/invalid stability hasn't been learned yet —
+        # A concept with no/invalid stability hasn't been learned yet;
         # treat recall probability as zero rather than dividing by it below.
         return 0.0
     return float((1.0 + FACTOR * elapsed_days / stability) ** DECAY)

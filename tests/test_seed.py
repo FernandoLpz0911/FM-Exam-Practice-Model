@@ -1,4 +1,5 @@
-"""Tests for engine/db/seed.py — concept graph loading."""
+"""Tests for engine/db/seed.py: concept graph loading."""
+
 from __future__ import annotations
 
 import json
@@ -26,7 +27,12 @@ _NODES = [
         "prerequisites": ["alpha"],
         "generator": {
             "kind": "annuity_immediate",
-            "params": {"ask": ["pv_annuity_imm"], "i_range": [0.04, 0.08], "n_range": [5, 10], "payment_range": [500, 2000]},
+            "params": {
+                "ask": ["pv_annuity_imm"],
+                "i_range": [0.04, 0.08],
+                "n_range": [5, 10],
+                "payment_range": [500, 2000],
+            },
         },
     },
 ]
@@ -35,22 +41,26 @@ _NODES = [
 class TestValidate:
     def test_valid_nodes_passes(self):
         from engine.db.seed import _validate
+
         _validate(_NODES)  # must not raise
 
     def test_dangling_prereq_raises(self):
         from engine.db.seed import _validate
+
         nodes = [{"id": "x", "prerequisites": ["nonexistent"]}]
         with pytest.raises(ValueError, match="dangling prerequisite"):
             _validate(nodes)
 
     def test_no_prereqs_passes(self):
         from engine.db.seed import _validate
+
         _validate([{"id": "x", "prerequisites": []}])
 
 
 class TestAssertNoCycles:
     def test_direct_cycle_raises(self):
         from engine.db.seed import _assert_no_cycles
+
         nodes = [
             {"id": "a", "prerequisites": ["b"]},
             {"id": "b", "prerequisites": ["a"]},
@@ -60,12 +70,14 @@ class TestAssertNoCycles:
 
     def test_self_loop_raises(self):
         from engine.db.seed import _assert_no_cycles
+
         nodes = [{"id": "a", "prerequisites": ["a"]}]
         with pytest.raises(ValueError, match="Cycle"):
             _assert_no_cycles(nodes)
 
     def test_dag_passes(self):
         from engine.db.seed import _assert_no_cycles
+
         nodes = [
             {"id": "a", "prerequisites": []},
             {"id": "b", "prerequisites": ["a"]},
@@ -75,7 +87,8 @@ class TestAssertNoCycles:
 
     def test_already_visited_not_re_explored(self):
         from engine.db.seed import _assert_no_cycles
-        # Diamond dependency — a -> b, a -> c, b -> d, c -> d
+
+        # Diamond dependency: a -> b, a -> c, b -> d, c -> d
         nodes = [
             {"id": "a", "prerequisites": ["b", "c"]},
             {"id": "b", "prerequisites": ["d"]},
@@ -94,9 +107,11 @@ class TestLoad:
 
         with patch("engine.db.seed.build_and_save"):
             from engine.db import seed as seed_mod
+
             seed_mod.load(seed_file, theory_file)
 
         from engine.db.dao import get_all_concepts
+
         concepts = get_all_concepts()
         ids = {c.id for c in concepts}
         assert "alpha" in ids
@@ -109,9 +124,11 @@ class TestLoad:
 
         with patch("engine.db.seed.build_and_save"):
             from engine.db import seed as seed_mod
+
             seed_mod.load(seed_file, missing_theory)
 
         from engine.db.dao import get_all_concepts
+
         concepts = get_all_concepts()
         assert len(concepts) == 2
 
@@ -121,9 +138,11 @@ class TestLoad:
 
         with patch("engine.db.seed.build_and_save"):
             from engine.db import seed as seed_mod
+
             seed_mod.load(seed_file, Path("/nonexistent/theory.json"))
 
         from engine.db.dao import get_concept
+
         beta = get_concept("beta")
         assert "alpha" in beta.prerequisites
 
@@ -133,6 +152,7 @@ class TestLoad:
 
         with patch("engine.db.seed.build_and_save") as mock_bas:
             from engine.db import seed as seed_mod
+
             seed_mod.load(seed_file, Path("/nonexistent/theory.json"))
 
         mock_bas.assert_called_once_with(["alpha", "beta"])

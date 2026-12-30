@@ -267,10 +267,9 @@
       "generator": {
         "kind": "macaulay_duration",
         "params": {
-          "ask": ["macaulay_annuity", "macaulay_bond"],
-          "i_range": [0.04, 0.09],
+          "ask": ["macaulay_duration_bond", "macaulay_perpetuity"],
+          "yield_range": [0.04, 0.09],
           "n_range": [5, 20],
-          "face_range": [1000, 5000],
           "coupon_rate_range": [0.04, 0.08]
         }
       }
@@ -285,10 +284,9 @@
       "generator": {
         "kind": "modified_duration",
         "params": {
-          "ask": ["modified_duration_value", "price_change_approx"],
-          "i_range": [0.04, 0.09],
+          "ask": ["modified_duration_from_mac", "price_change_approx"],
+          "yield_range": [0.04, 0.09],
           "n_range": [5, 20],
-          "face_range": [1000, 5000],
           "coupon_rate_range": [0.04, 0.08]
         }
       }
@@ -303,10 +301,9 @@
       "generator": {
         "kind": "convexity",
         "params": {
-          "ask": ["convexity_value", "price_change_with_convexity"],
-          "i_range": [0.04, 0.09],
+          "ask": ["convexity_bond", "second_order_price_approx"],
+          "yield_range": [0.04, 0.09],
           "n_range": [5, 15],
-          "face_range": [1000, 5000],
           "coupon_rate_range": [0.04, 0.08]
         }
       }
@@ -321,24 +318,23 @@
       "generator": {
         "kind": "immunization",
         "params": {
-          "ask": ["redington_check", "asset_allocation_for_duration"],
-          "i_range": [0.04, 0.09],
-          "liability_range": [10000, 100000]
+          "ask": ["redington_conditions", "full_immunization_weight"],
+          "yield_range": [0.04, 0.09]
         }
       }
     },
     {
       "id": "spot_forward_rates",
       "name": "Spot and forward rates",
-      "category": "derivatives",
+      "category": "duration",
       "exam_weight_tier": 2,
       "summary": "f(t1,t2) forward rate; (1+s_2)^2 = (1+s_1)(1+f_{1,2}); zero-coupon bond price",
       "prerequisites": ["interest_tvm_basics"],
       "generator": {
-        "kind": "spot_forward",
+        "kind": "spot_forward_rates",
         "params": {
-          "ask": ["forward_from_spot", "spot_from_forward", "zcb_price"],
-          "spot_range": [0.03, 0.09]
+          "ask": ["implied_forward_rate", "pv_using_spot_rates"],
+          "rate_range": [0.03, 0.09]
         }
       }
     },
@@ -352,10 +348,10 @@
       "generator": {
         "kind": "forward_contract",
         "params": {
-          "ask": ["forward_price_no_div", "payoff_long_forward", "payoff_short_forward"],
-          "S0_range": [50, 200],
-          "r_range": [0.03, 0.09],
-          "T_range": [0.25, 2.0]
+          "ask": ["forward_price_no_dividend", "forward_price_with_dividend", "forward_payoff"],
+          "spot_price_range": [50, 200],
+          "rate_range": [0.03, 0.09],
+          "maturity_range": [1, 4]
         }
       }
     },
@@ -369,10 +365,8 @@
       "generator": {
         "kind": "option_payoff",
         "params": {
-          "ask": ["call_payoff_at_expiry", "put_payoff_at_expiry", "net_profit_call", "net_profit_put"],
-          "S_T_range": [50, 200],
-          "K_range": [60, 180],
-          "premium_range": [2, 20]
+          "ask": ["call_payoff", "put_payoff", "call_profit", "put_profit"],
+          "strike_range": [60, 180]
         }
       }
     },
@@ -386,11 +380,10 @@
       "generator": {
         "kind": "put_call_parity",
         "params": {
-          "ask": ["call_from_put", "put_from_call", "parity_arbitrage_check"],
-          "S0_range": [50, 150],
-          "K_range": [50, 150],
-          "r_range": [0.03, 0.08],
-          "T_range": [0.5, 2.0]
+          "ask": ["find_call_from_put", "find_put_from_call", "arbitrage_check"],
+          "spot_price_range": [50, 150],
+          "rate_range": [0.03, 0.08],
+          "maturity_range": [1, 4]
         }
       }
     },
@@ -404,10 +397,9 @@
       "generator": {
         "kind": "swap_rate",
         "params": {
-          "ask": ["fixed_swap_rate", "swap_net_payment"],
-          "i_range": [0.03, 0.09],
-          "n_range": [3, 10],
-          "notional_range": [100000, 1000000]
+          "ask": ["fixed_swap_rate", "fixed_payment"],
+          "rate_range": [0.03, 0.09],
+          "n_range": [3, 11]
         }
       }
     }

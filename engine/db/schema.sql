@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS readiness_snapshot (
 CREATE TABLE IF NOT EXISTS sample_exam (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     taken_at      TEXT NOT NULL,
-    score         REAL NOT NULL,        -- fraction correct, 0–1
+    score         REAL NOT NULL,        -- fraction correct, 0-1
     n_questions   INTEGER,
     passing_score REAL DEFAULT 0.70,    -- SOA passing threshold fraction
     predicted     REAL,                 -- readiness score at time of exam

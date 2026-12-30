@@ -1,4 +1,4 @@
-/* ── Idle / start ─────────────────────────────────────────────────────────── */
+/* Idle / start */
 .me-idle {
   display: flex;
   flex-direction: column;
@@ -22,7 +22,7 @@
 .me-hint { color: var(--muted); font-size: 12px; }
 .me-start { padding: 12px 40px; font-size: 16px; }
 
-/* ── Loading / grading ───────────────────────────────────────────────────── */
+/* Loading / grading */
 .me-loading {
   color: var(--muted);
   text-align: center;
@@ -37,7 +37,7 @@
   color: var(--red);
 }
 
-/* ── Exam view ────────────────────────────────────────────────────────────── */
+/* Exam view */
 .me-exam {
   display: flex;
   flex-direction: column;
@@ -192,7 +192,7 @@
 .btn-nav:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 .btn-nav:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* ── Results ─────────────────────────────────────────────────────────────── */
+/* Results */
 .me-results {
   display: flex;
   flex-direction: column;

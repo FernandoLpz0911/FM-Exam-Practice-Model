@@ -1,4 +1,5 @@
 """Tests for engine/analytics/ablation.py."""
+
 from __future__ import annotations
 
 import random
@@ -146,4 +147,5 @@ class TestRunAblation:
             seed=3,
         )
         import os
+
         assert os.environ["DB_PATH"] == original_db
